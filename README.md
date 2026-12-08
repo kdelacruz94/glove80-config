@@ -354,8 +354,9 @@ hold. Position 2 remains reserved for PIP/PBP.
 `F13` is dictation, `F14` is mute, and `F15` toggles MoErgoLayerViz. No existing
 `F16` binding was found in the keymap, layout JSON, README key tables, or the
 repo's Windows/CachyOS host notes. Live OS bindings cannot be confirmed here:
-the host configurations are outside this repo. CachyOS needs its own host binding
-if this key should launch an app there.
+the host configurations are outside this repo. On CachyOS, `terminal-config`
+binds it to the Noctalia launcher; see
+[CachyOS: F13 to F16 need Linux key names](#cachyos-f13-to-f16-need-linux-key-names).
 
 Migration on the Windows work desktop, in order:
 
@@ -387,16 +388,26 @@ Position 10 needs the Terminal layer's host contract (above); position 21 at the
 other edge is the picker `ctrl+shift+k`. Mute lives on the **Function** layer (position 45, `F14`) and still
 needs one — on Windows remap `F14` to `Volume Mute` with [PowerToys Keyboard
 Manager](https://learn.microsoft.com/en-us/windows/powertoys/keyboard-manager)
-(PowerToys must stay running); on CachyOS add this to
-`terminal-config/cachyos/desktop/hypr/config/keybinds.lua`:
+(PowerToys must stay running). On CachyOS, `terminal-config` binds it to
+Noctalia's output mute, under the Linux key name in the next section. These
+bindings belong in the host configs, outside this repo.
 
-```lua
-hl.bind("F14", hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"))
-```
+### CachyOS: F13 to F16 need Linux key names
 
-[WirePlumber's `wpctl`](https://pipewire.pages.freedesktop.org/wireplumber/man/wpctl.html)
-toggles the default output sink. These bindings belong in the host configs, outside
-this repo.
+Linux's `us` keymap does not call these keys F13 to F16, so a Hyprland bind
+written as `"F13"` or `"F16"` never fires. Bind the keysym or the keycode instead
+(check with `xkbcli compile-keymap --layout us`):
+
+| Key | Keycode | Keysym | CachyOS action |
+|---|---|---|---|
+| `F13` | 191 | `XF86Tools` | hyprwhspr dictation toggle |
+| `F14` | 192 | `XF86Launch5` | Noctalia output mute |
+| `F15` | 193 | `XF86Launch6` | MoErgoLayerViz overlay (bound as `code:193`) |
+| `F16` | 194 | `XF86Launch7` | Noctalia launcher (bound as `code:194`) |
+
+The binds live in `terminal-config/cachyos/desktop/hypr/config/keybinds.lua`.
+Windows is unaffected: Handy, PowerToys, Flow Launcher and MoErgoLayerViz see the
+real F-keys there.
 
 ### Monitor input switching — host setup
 

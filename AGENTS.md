@@ -94,6 +94,9 @@ current when adding one, because the keymap alone cannot show the dependency:
   README's "Flow Launcher — dedicated key" section.
 - `F14` (Function pos 45 only) -- host mute binding on Windows and CachyOS/Hyprland;
   see the base-layer shortcuts section in `README.md`.
+- On CachyOS/Hyprland, `F13`-`F16` arrive as `XF86Tools` / `XF86Launch5`-`7`
+  (keycodes 191-194), so a Hyprland bind named `"F13"` never fires. README's
+  "CachyOS: F13 to F16 need Linux key names" has the table.
 - `LG(LS(S))` (base pos 4) -- native on Windows; on CachyOS/Hyprland the same chord
   must be bound to a `grim`/`slurp` or `hyprshot` command.
 - `LC(LA(LG(F11)))` / `LC(LA(LG(F12)))` (base pos 0 / 1) -- absolute monitor input
