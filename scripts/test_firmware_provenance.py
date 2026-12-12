@@ -47,6 +47,25 @@ class BundleTests(unittest.TestCase):
                     provenance.verify(self.bundle)
                 path.write_bytes(content)
 
+    def test_rejects_each_mismatched_half_identity_field(self):
+        # Keep the firmware and hashes valid. Only one metadata field is wrong.
+        checksums = self.bundle / "SHA256SUMS"
+        left = "glove80_lh"
+        right = "glove80_rh"
+        for board, other in ((left, right), (right, left)):
+            path = self.bundle / f"provenance-{board}.json"
+            original = json.loads(path.read_text())
+            peer = json.loads((self.bundle / f"provenance-{other}.json").read_text())
+            for field in ("board", "shield", "firmware"):
+                with self.subTest(board=board, field=field):
+                    checksums.unlink(missing_ok=True)
+                    self.assertNotEqual(original[field], peer[field])
+                    path.write_text(json.dumps({**original, field: peer[field]}))
+                    with self.assertRaisesRegex(ValueError, f"incorrect half identity: {board}"):
+                        provenance.verify(self.bundle)
+                    self.assertFalse(checksums.exists())
+            path.write_text(json.dumps(original))
+
     def test_modified_firmware_or_manifest_is_fatal(self):
         for filename in ["glove80_rh-zmk.uf2", "west-frozen-glove80_lh.yml",
                          "west-resolved-glove80_rh.yml"]:
