@@ -109,6 +109,47 @@ class InstallVizLayoutTests(unittest.TestCase):
                 self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
                 self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
 
+    def test_aliased_data_home_refuses_self_install_but_allows_reactivation(self):
+        self.stage_old_copies()
+        alias = self.root / "data alias"
+        alias.symlink_to(self.data, target_is_directory=True)
+        self.env["XDG_DATA_HOME"] = str(alias)
+        result = self.run_cli("--source", alias / "glove80-config", succeeds=False)
+        self.assertIn("source must be outside", result.stderr)
+        self.assertFalse(self.installed.is_symlink())
+        self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
+        self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
+        self.run_cli("--source", self.main)
+        self.run_cli("--source", self.main)
+        self.assertEqual(self.viz.read_bytes(), (self.main / "layout" / LAYOUT).read_bytes())
+        self.run_cli("--rollback")
+        self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
+        self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
+
+    def test_dangling_backup_still_blocks_activation(self):
+        self.stage_old_copies()
+        saved = self.viz.with_name(LAYOUT + ".before-viz-link")
+        saved.symlink_to(self.root / "offline")
+        result = self.run_cli("--source", self.main, succeeds=False)
+        self.assertIn("backup already exists", result.stderr)
+        self.assertEqual(saved.readlink(), self.root / "offline")
+        self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
+        self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
+
+    def test_rollback_refuses_replaced_installed_link_before_touching_downloads(self):
+        self.stage_old_copies()
+        self.run_cli("--source", self.main)
+        self.installed.unlink()
+        self.installed.write_bytes(b"independent replacement")
+        result = self.run_cli("--rollback", succeeds=False)
+        self.assertIn("refusing rollback", result.stderr)
+        self.assertEqual(self.installed.read_bytes(), b"independent replacement")
+        self.assertEqual(self.viz.readlink(), self.installed / LAYOUT)
+        self.assertEqual(self.viz.with_name(LAYOUT + ".before-viz-link").read_bytes(),
+                         b"old Downloads layout")
+        saved = self.installed.with_name("layout.before-viz-link")
+        self.assertEqual((saved / LAYOUT).read_bytes(), b"old installed layout")
+
     def test_backup_collision_leaves_both_copies_untouched(self):
         self.stage_old_copies()
         saved = self.viz.with_name(LAYOUT + ".before-viz-link")

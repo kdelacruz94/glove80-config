@@ -35,7 +35,9 @@ def retarget(path, target):
 def install(source, installed, viz):
     if not (source / LAYOUT).is_file():
         raise ValueError(f"missing layout: {source / LAYOUT}")
-    if source == installed or installed in source.parents:
+    # Resolve directory aliases without following a managed layout link back to its source.
+    destination = installed.parent.resolve() / installed.name
+    if source == destination or destination in source.parents:
         raise ValueError("source must be outside the installed layout directory")
     if managed(installed, viz):
         retarget(installed, source)
