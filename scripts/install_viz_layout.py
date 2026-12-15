@@ -17,9 +17,17 @@ def backup(path):
     return path.with_name(path.name + BACKUP_SUFFIX)
 
 
+def location(path):
+    # Resolve data directory aliases without following the managed layout link.
+    return path.parent.resolve() / path.name
+
+
 def managed(installed, viz):
-    return (installed.is_symlink() and viz.is_symlink()
-            and viz.readlink() == installed / LAYOUT)
+    if not (installed.is_symlink() and viz.is_symlink()):
+        return False
+    target = viz.readlink()
+    return (target.is_absolute() and target.name == LAYOUT
+            and location(target.parent) == location(installed))
 
 
 def retarget(path, target):
@@ -35,8 +43,7 @@ def retarget(path, target):
 def install(source, installed, viz):
     if not (source / LAYOUT).is_file():
         raise ValueError(f"missing layout: {source / LAYOUT}")
-    # Resolve directory aliases without following a managed layout link back to its source.
-    destination = installed.parent.resolve() / installed.name
+    destination = location(installed)
     if source == destination or destination in source.parents:
         raise ValueError("source must be outside the installed layout directory")
     if managed(installed, viz):
@@ -67,6 +74,9 @@ def install(source, installed, viz):
 def rollback(installed, viz):
     if not managed(installed, viz):
         raise ValueError("expected managed links at both paths; refusing rollback")
+    # A removed preview may dangle. An existing target must still be a layout.
+    if installed.exists() and not (installed / LAYOUT).is_file():
+        raise ValueError("installed link no longer points to a layout; refusing rollback")
     for path in (viz, installed):
         path.unlink()
         if present(backup(path)):

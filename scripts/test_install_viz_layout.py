@@ -120,11 +120,24 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
         self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
         self.run_cli("--source", self.main)
+        self.env["XDG_DATA_HOME"] = str(self.data)
         self.run_cli("--source", self.main)
         self.assertEqual(self.viz.read_bytes(), (self.main / "layout" / LAYOUT).read_bytes())
         self.run_cli("--rollback")
         self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
         self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
+
+    def test_switching_data_alias_on_fresh_install_does_not_back_up_managed_links(self):
+        self.data.mkdir()
+        alias = self.root / "data alias"
+        alias.symlink_to(self.data, target_is_directory=True)
+        self.run_cli("--source", self.main)
+        self.env["XDG_DATA_HOME"] = str(alias)
+        self.run_cli("--source", self.preview)
+        self.assert_source(self.preview)
+        self.run_cli("--rollback")
+        self.assertFalse(self.installed.is_symlink())
+        self.assertFalse(self.viz.is_symlink())
 
     def test_dangling_backup_still_blocks_activation(self):
         self.stage_old_copies()
@@ -149,6 +162,26 @@ class InstallVizLayoutTests(unittest.TestCase):
                          b"old Downloads layout")
         saved = self.installed.with_name("layout.before-viz-link")
         self.assertEqual((saved / LAYOUT).read_bytes(), b"old installed layout")
+
+    def test_rollback_refuses_link_to_unrelated_directory(self):
+        self.stage_old_copies()
+        self.run_cli("--source", self.main)
+        other = self.root / "unrelated"
+        other.mkdir()
+        self.installed.unlink()
+        self.installed.symlink_to(other, target_is_directory=True)
+        result = self.run_cli("--rollback", succeeds=False)
+        self.assertIn("refusing rollback", result.stderr)
+        self.assertEqual(self.installed.readlink(), other)
+        self.assertEqual(self.viz.readlink(), self.installed / LAYOUT)
+
+    def test_rollback_after_preview_checkout_disappears(self):
+        self.stage_old_copies()
+        self.run_cli("--source", self.preview)
+        self.preview.rename(self.root / "moved checkout")
+        self.run_cli("--rollback")
+        self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
+        self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
 
     def test_backup_collision_leaves_both_copies_untouched(self):
         self.stage_old_copies()

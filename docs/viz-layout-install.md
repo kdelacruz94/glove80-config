@@ -41,7 +41,10 @@ This command leaves the application's settings alone.
 
 Existing files, directories, or symlinks are saved beside each destination with
 the suffix `.before-viz-link`. Repeating activation or changing the source keeps
-those original backups. A conflicting backup causes an error before changes.
+those original backups. A conflicting backup, including a dangling symlink,
+causes an error before changes. A symlink to the data directory and its real
+path work interchangeably while both paths exist. The installed layout cannot
+serve as its own source.
 
 Rollback (fish-compatible):
 
@@ -50,7 +53,10 @@ python3 ~/Projects/glove80-config/scripts/install_viz_layout.py --rollback
 ```
 
 Rollback restores both originals, or removes a link if that path was originally
-absent. It refuses if the pair no longer has the expected link structure. Refresh
+absent. Rollback checks the two links and requires an existing target directory
+to contain the expected layout file. A removed preview can still be rolled back.
+These checks verify the link structure. They cannot distinguish two different
+checkouts that both contain the expected layout. Refresh
 the app afterward; if you selected another filename, select the restored file.
 
 ## Preview a PR worktree, then return to main
