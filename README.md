@@ -444,6 +444,11 @@ fixed input, so the same key does the same thing from either machine. Set both u
 
    PowerToys must stay running for these to work.
 
+**CachyOS:** these chords do nothing useful there, and stock xkb ignores the Win key
+and reads them as Ctrl+Alt+F11/F12, the switch to tty11/tty12. The screen then looks
+frozen until Ctrl+Alt+F1. dotfiles sets the xkb option `glove80:no_vt_f11_f12`
+(`cachyos/desktop/xkb/`) to remove that VT switch from F11/F12 only.
+
 This replaces the round-2 single toggle key (Win+Ctrl+Alt+F12 on the System layer),
 which asked the host script to guess which input to move to.
 

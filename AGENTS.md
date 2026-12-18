@@ -102,6 +102,9 @@ current when adding one, because the keymap alone cannot show the dependency:
 - `LC(LA(LG(F11)))` / `LC(LA(LG(F12)))` (base pos 0 / 1) -- absolute monitor input
   select (DisplayPort / USB-C) via ControlMyMonitor VCP `0x60`; per-machine setup in
   `README.md`. Replaced the round-2 single toggle key.
+  On CachyOS xkb ignores the Super and reads these as Ctrl+Alt+F11/F12 (switch to an
+  empty tty11/12, so the screen looks frozen); dotfiles' xkb option
+  `glove80:no_vt_f11_f12` prevents it. Keep any new Ctrl+Alt+F-key chord off Linux VTs.
 - Terminal layer and base pos 10 / 21 -- every key is ONE held chord that BOTH
   herdr-app and T3 Code bind to the same concept (herdr tab = T3 thread); right-hand
   T3-only chords are swallowed by herdr-app. The contract is `herdr-app/keys.json` and
