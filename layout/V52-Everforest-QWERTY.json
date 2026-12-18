@@ -129,7 +129,17 @@
         }
       },
       {
-        "value": "&none"
+        "value": "&kp",
+        "params": [
+          {
+            "value": "F17"
+          }
+        ],
+        "decoration": {
+          "icon": "fa-microphone",
+          "background": "#7fbbb3ff",
+          "description": "Open T3 Brief (F17). Recording starts only on request."
+        }
       },
       {
         "value": "&kp",
