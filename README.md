@@ -267,8 +267,8 @@ TUI-era herdr layout.
 | 40-44 | Right H J K L ; | T3 back `ctrl+shift+[` · terminal toggle `ctrl+shift+j` · sidebar (both apps) `ctrl+shift+b` · forward `ctrl+shift+]` · file picker `ctrl+shift+u` |
 | 4 | Left C2R1 | `F13` dictation, unchanged |
 
-Left C4R1 (base position 2) stays `&none`, reserved for PIP/PBP. Left C3R1
-(base position 3) now sends `F16` for Flow Launcher. System-layer app keys are deferred.
+The two app keys on the base layer send `F17` for T3 Brief and `F16` for Flow Launcher.
+System-layer app keys are deferred.
 
 #### Thumb timing and Shift
 
@@ -340,23 +340,29 @@ firmware build does not verify host compatibility.
 |---|---|---|---|
 | 0 | Left C6R1 | Win+Ctrl+Alt+F11 | yes — monitor input → DisplayPort |
 | 1 | Left C5R1 | Win+Ctrl+Alt+F12 | yes — monitor input → USB-C |
-| 2 | Left C4R1 | `&none` (reserved for PIP/PBP) | — |
+| 2 | Left C4R1 | `F17` for T3 Brief | yes, launch T3 Brief on the host |
 | 3 | Left C3R1 | `F16` — Flow Launcher | yes — set Flow's hotkey to `F16` on Windows |
 | 4 | Left C2R1 | Win+Shift+S | native on Windows; on CachyOS/Hyprland bind the chord to `grim`/`slurp` or `hyprshot` |
+
+### T3 Brief
+
+Tap the middle of the five top keys on the left half (C4R1, position 2),
+between the second monitor key and the launcher. A single tap sends `F17`.
+Bind it to the T3 Brief launcher on each host. Hyprland sees `code:195`
+(`XF86Launch8`) on the US evdev map. Check that the recorder opens idle
+and that plain `F13` still toggles dictation.
 
 ### Flow Launcher — dedicated key
 
 Tap **left C3R1** (base position 3) to send `F16` directly (`&kp F16`), with
-no hold-tap or timing. This repurposes the more inward of the two unused PIP/PBP
-placeholders; it is closer to the typing columns and needs no layer or modifier
-hold. Position 2 remains reserved for PIP/PBP.
+no hold-tap or timing. This key sits between T3 Brief and screenshot.
 
 `F13` is dictation, `F14` is mute, and `F15` toggles MoErgoLayerViz. No existing
 `F16` binding was found in the keymap, layout JSON, README key tables, or the
 repo's Windows/CachyOS host notes. Live OS bindings cannot be confirmed here:
 the host configurations are outside this repo. On CachyOS, `terminal-config`
 binds it to the Noctalia launcher; see
-[CachyOS: F13 to F16 need Linux key names](#cachyos-f13-to-f16-need-linux-key-names).
+[CachyOS: F13 to F17 need Linux key names](#cachyos-f13-to-f17-need-linux-key-names).
 
 Migration on the Windows work desktop, in order:
 
@@ -392,9 +398,9 @@ Manager](https://learn.microsoft.com/en-us/windows/powertoys/keyboard-manager)
 Noctalia's output mute, under the Linux key name in the next section. These
 bindings belong in the host configs, outside this repo.
 
-### CachyOS: F13 to F16 need Linux key names
+### CachyOS: F13 to F17 need Linux key names
 
-Linux's `us` keymap does not call these keys F13 to F16, so a Hyprland bind
+Linux's `us` keymap does not call these keys F13 to F17, so a Hyprland bind
 written as `"F13"` or `"F16"` never fires. Bind the keysym or the keycode instead
 (check with `xkbcli compile-keymap --layout us`):
 
@@ -404,6 +410,7 @@ written as `"F13"` or `"F16"` never fires. Bind the keysym or the keycode instea
 | `F14` | 192 | `XF86Launch5` | Noctalia output mute |
 | `F15` | 193 | `XF86Launch6` | MoErgoLayerViz overlay (bound as `code:193`) |
 | `F16` | 194 | `XF86Launch7` | Noctalia launcher (bound as `code:194`) |
+| `F17` | 195 | `XF86Launch8` | T3 Brief (bound as `code:195`) |
 
 The binds live in `terminal-config/cachyos/desktop/hypr/config/keybinds.lua`.
 Windows is unaffected: Handy, PowerToys, Flow Launcher and MoErgoLayerViz see the

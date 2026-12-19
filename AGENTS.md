@@ -92,11 +92,12 @@ current when adding one, because the keymap alone cannot show the dependency:
 - `F15` (base pos 5, right C2R1) -- MoErgoLayerViz toggle via its host hotkey.
 - `F16` (base pos 3) -- Flow Launcher on Windows; migration and host caveats in
   README's "Flow Launcher — dedicated key" section.
+- `F17` (base pos 2, left C4R1) opens T3 Brief through the host launcher.
 - `F14` (Function pos 45 only) -- host mute binding on Windows and CachyOS/Hyprland;
   see the base-layer shortcuts section in `README.md`.
-- On CachyOS/Hyprland, `F13`-`F16` arrive as `XF86Tools` / `XF86Launch5`-`7`
-  (keycodes 191-194), so a Hyprland bind named `"F13"` never fires. README's
-  "CachyOS: F13 to F16 need Linux key names" has the table.
+- On CachyOS/Hyprland, `F13`-`F17` arrive as `XF86Tools` / `XF86Launch5`-`8`
+  (keycodes 191-195), so a Hyprland bind named `"F13"` never fires. README's
+  "CachyOS: F13 to F17 need Linux key names" has the table.
 - `LG(LS(S))` (base pos 4) -- native on Windows; on CachyOS/Hyprland the same chord
   must be bound to a `grim`/`slurp` or `hyprshot` command.
 - `LC(LA(LG(F11)))` / `LC(LA(LG(F12)))` (base pos 0 / 1) -- absolute monitor input
