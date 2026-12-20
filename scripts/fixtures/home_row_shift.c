@@ -138,7 +138,7 @@ int main(void) {
         expect("for nested","for",0);
     reset();
         key(41,true,1000);
-        key(29,true,1180);
+        key(29,true,1220);
         key(41,false,1310);
         key(29,false,1340);
         key(36,true,1400);
@@ -156,16 +156,22 @@ int main(void) {
         expect("cross-hand short tap",want,0);
         reset();
         key(mod,true,1000);
-        key(target,true,1120);
-        key(order?target:mod,false,1140);
-        key(order?mod:target,false,1149);
-        expect("released before 150 ms",want,0);
+        key(target,true,1160);
+        key(order?target:mod,false,1185);
+        key(order?mod:target,false,1199);
+        expect("released before 200 ms",want,0);
+        reset();
+        key(mod,true,1000);
+        key(side?29:26,true,1080);
+        key(side?29:26,false,1160);
+        key(mod,false,1700);
+        expect("same-hand release vetoes timeout",side?"ju":"fr",0);
         reset();
         key(mod,true,1000);
         key(side?29:26,true,1100);
-        key(mod,false,1700);
-        key(side?29:26,false,1750);
-        expect("same-hand excludes timeout",side?"ju":"fr",0);
+        key(mod,false,1260);
+        key(side?29:26,false,1300);
+        expect("same-hand held across timeout shifts",side?"U":"R",1);
         reset();
         key(mod,true,1000);
         key(target,true,1000+left_cfg.tapping_term_ms+20);
@@ -173,9 +179,9 @@ int main(void) {
         key(order?mod:target,false,1000+left_cfg.tapping_term_ms+120);
         expect("deliberate Shift",side?"W":"I",1);
     }
-    /* Absolute times cover the 150 ms boundary and short deliberate holds. */
-    /* A target pressed at 149 ms still capitalizes if f/j overlaps timeout. */
-    const int holds[]={149,150,180,250};
+    /* Absolute times cover the 200 ms boundary and deliberate holds. */
+    /* A target pressed at 199 ms still capitalizes if f/j overlaps timeout. */
+    const int holds[]={199,200,220,250};
     for(int side=0;side<2;side++) for(int order=0;order<2;order++) for(unsigned h=0;h<sizeof(holds)/sizeof(holds[0]);h++) {
         int mod=side?41:38,target=side?23:30,hold=holds[h];
         reset();
@@ -183,10 +189,10 @@ int main(void) {
         key(target,true,1000+hold);
         key(order?target:mod,false,1000+hold+20);
         key(order?mod:target,false,1000+hold+40);
-        expect("Quality/Inventory short hold",side?"Q":"I",1);
+        expect("Quality/Inventory hold",side?"Q":"I",1);
     }
     for(int side=0;side<2;side++) {
-        int mod=side?41:38;
+        int mod=side?41:38,target=side?24:30;
         reset();
         key(mod,true,1000);
         key(mod,false,1080);
@@ -194,64 +200,73 @@ int main(void) {
         reset();
         key(31,true,1000);
         key(31,false,1040);
-        key(mod,true,1000+left_cfg.require_prior_idle_ms-20);
-        key(mod,false,2000);
-        expect("prior idle forces tap",side?"oj":"of",0);
+        key(mod,true,1060);
+        key(mod,false,1150);
+        expect("mid-flow tap stays lowercase",side?"oj":"of",0);
+        reset();
+        key(31,true,1000);
+        key(31,false,1040);
+        key(mod,true,1060);
+        key(target,true,1270);
+        key(target,false,1320);
+        key(mod,false,1360);
+        expect("mid-flow deliberate Shift (0 ms prior idle)",side?"oW":"oI",1);
     }
     const char *words[]={"for","just","if","fun","jump","of","off"};
-    /* Fixed 150 ms expectations: rows are gaps 60..180, columns dwells 50..230.
-     * f/j dwell adds 90 ms. A word-start timeout loses f/j; subsequent letters
-     * capitalize only while Shift remains down. The 100 ms prior idle protects
-     * if/of/off only at the 60/90 ms gaps; slower gaps lose a lingering f. */
+    /* Fixed 200 ms expectations: rows are gaps 60..180, columns dwells 50..230.
+     * f/j dwell adds 90 ms (140..320 ms total). Dwells 50 and 80 (f/j 140 and
+     * 170 ms) stay 100% lowercase across all gaps. At f/j dwell >= 200 ms with
+     * 0 ms prior idle, standalone timeout shifts unless a same-hand key (u in
+     * just/jump) released before 200 ms (hold-trigger-on-release). */
     const char *expected[7][5][7]={
         {
-            {"for","OR","OR","OR","OR","OR","OR"},
-            {"for","Or","OR","OR","OR","OR","OR"},
-            {"for","Or","Or","Or","OR","OR","OR"},
-            {"for","Or","Or","Or","Or","Or","OR"},
-            {"for","or","Or","Or","Or","Or","Or"},
+            {"for","for","OR","OR","OR","OR","OR"},
+            {"for","for","OR","OR","OR","OR","OR"},
+            {"for","for","Or","Or","OR","OR","OR"},
+            {"for","for","Or","Or","Or","Or","OR"},
+            {"for","for","Or","Or","Or","Or","Or"},
         },
         {
-            {"just","just","just","just","just","just","just"},
-            {"just","just","just","just","just","just","just"},
-            {"just","just","just","just","just","just","just"},
-            {"just","Ust","Ust","Ust","Ust","Ust","USt"},
-            {"just","ust","Ust","Ust","Ust","Ust","Ust"},
+            {"just","just","just","UST","UST","UST","UST"},
+            {"just","just","USt","USt","USt","UST","UST"},
+            {"just","just","Ust","Ust","USt","USt","USt"},
+            {"just","just","Ust","Ust","Ust","Ust","USt"},
+            {"just","just","Ust","Ust","Ust","Ust","Ust"},
         },
         {
-            {"if","if","if","if","if","if","if"},
-            {"if","if","if","if","if","if","if"},
-            {"if","i","i","i","i","i","i"},
-            {"if","i","i","i","i","i","i"},
-            {"if","i","i","i","i","i","i"},
+            {"if","if","i","i","i","i","i"},
+            {"if","if","i","i","i","i","i"},
+            {"if","if","i","i","i","i","i"},
+            {"if","if","i","i","i","i","i"},
+            {"if","if","i","i","i","i","i"},
         },
         {
-            {"fun","UN","UN","UN","UN","UN","UN"},
-            {"fun","Un","UN","UN","UN","UN","UN"},
-            {"fun","Un","Un","Un","UN","UN","UN"},
-            {"fun","Un","Un","Un","Un","Un","UN"},
-            {"fun","un","Un","Un","Un","Un","Un"},
+            {"fun","fun","UN","UN","UN","UN","UN"},
+            {"fun","fun","UN","UN","UN","UN","UN"},
+            {"fun","fun","Un","Un","UN","UN","UN"},
+            {"fun","fun","Un","Un","Un","Un","UN"},
+            {"fun","fun","Un","Un","Un","Un","Un"},
         },
         {
-            {"jump","jump","jump","jump","jump","jump","jump"},
-            {"jump","jump","jump","jump","jump","jump","jump"},
-            {"jump","jump","jump","jump","jump","jump","jump"},
-            {"jump","Ump","Ump","Ump","Ump","Ump","UMp"},
-            {"jump","ump","Ump","Ump","Ump","Ump","Ump"},
+            {"jump","jump","jump","UMP","UMP","UMP","UMP"},
+            {"jump","jump","UMp","UMp","UMp","UMP","UMP"},
+            {"jump","jump","Ump","Ump","UMp","UMp","UMp"},
+            {"jump","jump","Ump","Ump","Ump","Ump","UMp"},
+            {"jump","jump","Ump","Ump","Ump","Ump","Ump"},
         },
         {
-            {"of","of","of","of","of","of","of"},
-            {"of","of","of","of","of","of","of"},
-            {"of","o","o","o","o","o","o"},
-            {"of","o","o","o","o","o","o"},
-            {"of","o","o","o","o","o","o"},
+            {"of","of","o","o","o","o","o"},
+            {"of","of","o","o","o","o","o"},
+            {"of","of","o","o","o","o","o"},
+            {"of","of","o","o","o","o","o"},
+            {"of","of","o","o","o","o","o"},
         },
         {
-            {"off","off","off","off","off","off","off"},
-            {"off","off","off","off","off","off","off"},
-            {"off","of","of","of","of","of","of"},
-            {"off","of","of","of","of","of","of"},
-            {"off","o","o","o","o","o","o"},
+            {"off","off","of","of","of","of","of"},
+            {"off","off","of","of","of","of","of"},
+            {"off","off","of","of","of","of","of"},
+            {"off","off","of","of","of","of","of"},
+            {"off","off","of","of","of","of","of"},
         },
     };
     for(unsigned w=0;w<sizeof(words)/sizeof(words[0]);w++) for(int gap=60;gap<=180;gap+=30) for(int dwell=50;dwell<=240;dwell+=30) {

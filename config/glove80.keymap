@@ -869,8 +869,8 @@
 // TIP: Add more setting overrides here instead of editing them below.
 
 // f/j Shift tuning only; keep the other home-row modifiers on their defaults.
-#define HRM_SHIFT_TAPPING_TERM_MS 150
-#define HRM_SHIFT_PRIOR_IDLE_MS 100
+#define HRM_SHIFT_TAPPING_TERM_MS 200
+#define HRM_SHIFT_PRIOR_IDLE_MS 0
 
 //////////////////////////////////////////////////////////////////////////////
 //
@@ -2415,7 +2415,7 @@ behaviors {
     compatible = "zmk,behavior-hold-tap";
     flavor = "tap-preferred"; // typing overlap never selects Shift before the timer
     hold-trigger-key-positions = <RIGHT_HAND_KEYS>;
-    // Check the first press so a held same-hand letter also vetoes timeout Shift.
+    hold-trigger-on-release; // wait for other home row mods and deliberate held same-hand Shift
     tapping-term-ms = <HRM_SHIFT_TAPPING_TERM_MS>;
     quick-tap-ms = <0>; // a recent f/j tap must not lock out Shift
     require-prior-idle-ms = <HRM_SHIFT_PRIOR_IDLE_MS>;
@@ -2509,7 +2509,7 @@ behaviors {
     compatible = "zmk,behavior-hold-tap";
     flavor = "tap-preferred"; // typing overlap never selects Shift before the timer
     hold-trigger-key-positions = <LEFT_HAND_KEYS>;
-    // Check the first press so a held same-hand letter also vetoes timeout Shift.
+    hold-trigger-on-release; // wait for other home row mods and deliberate held same-hand Shift
     tapping-term-ms = <HRM_SHIFT_TAPPING_TERM_MS>;
     quick-tap-ms = <0>; // a recent f/j tap must not lock out Shift
     require-prior-idle-ms = <HRM_SHIFT_PRIOR_IDLE_MS>;

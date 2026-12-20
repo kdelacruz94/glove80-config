@@ -46,12 +46,12 @@ and any numeric combo lists in the custom DTS.
 ## Home-row Shift tuning
 
 Before tuning the active f/j hold-taps (`left_index` / `right_index`), read
-README's "Home-row Shift" section for the standalone-hold requirement, timer and
-prior-idle knobs, host replay command, and hand tests. Prior idle cannot protect
-word-start rolls: the 150 ms timer can capitalize opposite-hand overlaps or
-same-hand targets arriving after timeout, losing f/j. Release-time position
-checks can leave the target unset at timeout; press-time checks protect
-same-hand keys held across that timeout.
+README's "Home-row Shift" section for the hold requirement, timer and
+prior-idle knobs, host replay command, and hand tests. `left_index` /
+`right_index` currently use `tap-preferred`, `200 ms` tapping term, `0 ms`
+prior idle (no mid-flow lockout), and `hold-trigger-on-release` (matching
+Ctrl/Alt/Win so held same-hand Shift and multi-mod chords activate across the
+timer while same-hand taps releasing before 200 ms still veto Shift).
 Behavior edits must also update the JSON's `custom_defined_behaviors` string.
 
 For Win+Space diagnostics and flash tests, read README's "Win+Space" section.

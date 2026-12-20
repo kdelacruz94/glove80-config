@@ -131,53 +131,44 @@ home-row modifiers keep their existing settings.
 | ZMK setting | Value | Effect |
 |---|---|---|
 | `flavor` | `tap-preferred` | An overlapping or nested letter tap cannot select Shift before the timer. |
-| `tapping-term-ms` | 150 | Activate Shift after a short deliberate hold. |
-| `require-prior-idle-ms` | 100 | A non-modifier press less than 100 ms before f/j forces a letter, even on a long hold. |
+| `tapping-term-ms` | 200 | Activate Shift after a deliberate hold, matching Ctrl's calm feel (210 ms) and staying above normal typing dwell. |
+| `require-prior-idle-ms` | 0 | No mid-flow lockout: holding f/j deliberately right after Space or mid-word still activates Shift. |
 | `quick-tap-ms` | 0 | No additional same-key repeat guard. |
-| `hold-trigger-key-positions` | opposite hand | Check the first other **press**, including a same-hand key held across the timeout. |
-| `hold-trigger-on-release` | omitted (false) | A held same-hand letter can veto Shift before the timer expires. |
+| `hold-trigger-key-positions` | opposite hand | Opposite-hand keys allow timeout Shift; a same-hand key released before 200 ms forces a tap. |
+| `hold-trigger-on-release` | enabled (true) | Wait for release (matching Ctrl/Alt/Win) so held same-hand Shift and multi-mod chords (`F+D`, `J+K`, `J+Enter`) activate across the timer. |
 
 PR #10's `hold-preferred` setting selected Shift on an opposite-hand press.
 PR #13's `balanced` setting instead selected Shift on an opposite-hand release:
 `f-down → o-down → o-up → f-up` could still produce `O`, losing f.
-With release-time position checks, `j-down → u-down → timer → j-up → u-up`
-could produce `U`, losing j: no target position had been recorded when the
-280 ms timer fired, even though u is on j's own hand. A prior idle over 100 ms
-allowed both bugs; the old streak guard masked them only during faster typing.
+PR #16 switched to `tap-preferred` at 400 ms (too sluggish for deliberate
+`Quality` / `Inventory`), PR #17 lowered the timer to 150 ms, and PR #35
+lowered prior idle to 100 ms. In practice, 150 ms still sat inside lingering
+index-finger dwell during fast typing, while omitting `hold-trigger-on-release`
+vetoed deliberate same-hand Shift and Shift-first multi-mod chords (`F+D`,
+`J+K`, `J+Enter`) and the 100 ms prior-idle guard still locked out deliberate
+mid-flow Shift even on long holds.
 
-The current `tap-preferred` setting prevents overlap or nested taps from
-selecting Shift before the timer.
-Press-time positional checks also make same-hand overlaps tap regardless of
-how long f/j linger, provided the same-hand press precedes the timer.
-Increasing prior idle alone cannot protect a word after a long pause.
-PR #16 used 400 ms to protect longer rolls. After flashing it, deliberate
-`Quality` / `Inventory` required too much waiting. The current tuning lowers
-only the f/j timer to 150 ms; the PR #16 decision rule stays intact.
-A later change lowered prior idle from 200 to 100 ms so a mid-sentence capital
-needs a shorter pause (sunaku's v52 development snapshot uses 80 ms, stock v52
-150 ms). The cost is accepted on purpose: 100 ms protects word-final f/j only
-during fast bursts. At normal typing gaps (120 ms or more), an `if`/`of`/`off`
-whose f is held for 150 ms or longer loses that f; the replay records these cases.
-For capitals in flowing text, the thumb one-shot Shift combo (T1+T4) needs no
-pause.
+The current tuning keeps `tap-preferred`, raises the timer to **200 ms**
+(comparable to `D`/`K` Ctrl at 210 ms), restores `hold-trigger-on-release`, and
+sets `require-prior-idle-ms` to **0 ms**. Because 200 ms sits above normal
+typing dwell, fast staggered and nested rolls stay lowercase without needing a
+prior-idle lockout; restoring `hold-trigger-on-release` lets deliberately held
+same-hand keys and multi-mod chords register across the timer while a same-hand
+key that finishes before 200 ms still vetoes Shift.
 
-**Deliberate Shift:** pause at least 150 ms after the previous letter press,
-hold f/j alone for **150–250 ms**, then press the target. Either release
-order produces a capital. This also supports same-hand Shift and Shift-click
-once Shift has activated. An f/j + letter gesture released before 150 ms
-types both letters; use the deliberate hold for capitalization.
+**Deliberate Shift:** hold f/j for at least **200 ms** (no prior pause needed),
+then press or release the target in either order. Holding f/j together with a
+same-hand modifier (`F+D` Ctrl+Shift, `J+K`) or same-hand key (`J+Enter`,
+`J+Tab`, `f+r`, `j+u`) across 200 ms activates Shift, as does Shift-click once
+Shift activates. Any f/j + letter roll released before 200 ms stays lowercase.
 
-This is a timing distinction, not a way to infer intention. After a long idle,
-a word-start f/j held **at least 150 ms** can now select Shift where 400 ms
-previously kept a letter. An opposite-hand target pressed before the timer
-can capitalize when f/j remains down across it, even if the target releases
-first. A same-hand target only vetoes Shift if its press precedes 150 ms.
-For example, a slow `for` can become `Or` or `OR`; `just` can become `Ust`
-when u arrives at or after 150 ms. The f/j disappears in these cases; a long
-standalone hold released before the target can also lose f/j without a capital.
-Rolls that release f/j before 150 ms stay lowercase in either release order.
-The replay keeps the 60–180 ms inter-key gaps and f/j dwells through 320 ms,
-with explicit expectations for these newly capitalized or missing-letter cases.
+This is a timing distinction, not a way to infer intention. Any f/j held
+**at least 200 ms** without a same-hand key releasing first selects Shift,
+losing f/j (for example, a slow `for` held past 200 ms becomes `Or`/`OR`, and a
+lingering word-final `f` held 200 ms or longer in `if`/`of`/`off` is lost).
+Rolls that release f/j before 200 ms stay lowercase in either release order,
+including `f`/`j` dwells through 170 ms across all tested gaps (60 to 180 ms)
+in the host replay.
 
 The behavior was checked against the [pinned MoErgo hold-tap source](https://github.com/moergo-sc/zmk/blob/ce69e85f585c724142aae37ddf8a7e019ff19e93/app/src/behaviors/behavior_hold_tap.c)
 and its [matching documentation](https://github.com/moergo-sc/zmk/blob/ce69e85f585c724142aae37ddf8a7e019ff19e93/docs/docs/keymaps/behaviors/hold-tap.mdx).
@@ -191,20 +182,20 @@ firmware builds and keyboard testing are still required.
 
 After flashing **each half's matching UF2**, test in a plain text editor:
 
-1. Pause about 150 ms, hold j alone for 150–250 ms, and type
-   `Quality`; repeat with f for `Inventory`. Expect no leading j/f. Try both
-   release orders; also check f + r / j + u after the hold and Shift-click.
-2. Type `for just of` at normal speed; expect lowercase words with every f/j.
-   Repeat slower after a pause to check the 150 ms tradeoff described above.
-3. Overlap f→o and j→w, releasing f/j before 150 ms in each release order:
-   expect `fo` and `jw`. Overlap j→u and f→r with the target held beyond the
-   timer: expect `ju` and `fr` if the target was pressed before 150 ms.
-4. Type `of off if` rapidly; expect the exact lowercase text. At a relaxed
-   pace with a lingering f, expect the documented f loss. Check ordinary
-   Ctrl/Alt/Super shortcuts too.
+1. Hold j for ~200-250 ms and type `Quality`; repeat with f for `Inventory`.
+   Try both release orders and try immediately after Space or mid-word
+   (`camelCase`) with no pause. Expect no leading j/f and no mid-flow lockout.
+2. Test deliberate held same-hand Shift and multi-mod chords: hold `F+D`
+   (Ctrl+Shift) and `J+K` across 200 ms, plus `J+Enter`, `J+Tab`, `f+r`, `j+u`,
+   and Shift-click. Expect Shift to activate cleanly.
+3. Type `for just of off if fun jump` at normal and fast speeds; expect exact
+   lowercase words with every f/j intact.
+4. Overlap `f→o` and `j→w`, releasing f/j before 200 ms in each release order:
+   expect `fo` and `jw`. Tap `f→r` or `j→u` where `r`/`u` releases before
+   200 ms even if f/j lingers: expect `fr` and `ju`.
 
-The calibration knobs are `HRM_SHIFT_TAPPING_TERM_MS` (150) and
-`HRM_SHIFT_PRIOR_IDLE_MS` (100) near the top of the keymap and in the JSON's
+The calibration knobs are `HRM_SHIFT_TAPPING_TERM_MS` (200) and
+`HRM_SHIFT_PRIOR_IDLE_MS` (0) near the top of the keymap and in the JSON's
 `custom_defined_behaviors`. Synchronize both files, rebuild, and repeat the
 checklist after any adjustment.
 
@@ -289,7 +280,7 @@ either hand (Esc + Backspace on the left, Enter + Space on the right) and then
 type the letter; holding the chord works as a normal Shift. Thumb combos follow
 sunaku's v52 development snapshot: CapsLock T1+T4+T5, Alt-Tab T2+T5, Ctrl-Tab
 T1+T5, CapsWord T4+T5. The f/j home-row Shifts are another option; their
-150 ms timer and prior-idle requirements are described [above](#home-row-shift-fj).
+200 ms timer and hold behavior are described [above](#home-row-shift-fj).
 
 These are expected outcomes from the configured behavior and pinned hold-tap
 implementation; physical keyboard confirmation is still required. Start each
