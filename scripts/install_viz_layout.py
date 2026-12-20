@@ -22,15 +22,37 @@ def location(path):
     return path.parent.resolve() / path.name
 
 
+def read_target(path):
+    target = path.readlink()
+    if os.name == "nt":
+        raw = str(target)
+        if raw.startswith("\\\\?\\UNC\\"):
+            return Path("\\\\" + raw[8:])
+        if raw.startswith("\\\\?\\"):
+            return Path(raw[4:])
+    return target
+
+
 def managed(installed, viz):
     if not (installed.is_symlink() and viz.is_symlink()):
         return False
-    target = viz.readlink()
+    target = read_target(viz)
     return (target.is_absolute() and target.name == LAYOUT
             and location(target.parent) == location(installed))
 
 
 def retarget(path, target):
+    if os.name == "nt":
+        # Windows cannot overwrite a directory symlink via os.replace.
+        staged = path.with_name(path.name + ".viz-link-tmp")
+        path.rename(staged)
+        try:
+            path.symlink_to(target, target_is_directory=True)
+        except OSError:
+            staged.rename(path)
+            raise
+        staged.unlink()
+        return
     # Replace the directory link atomically, including on repeat installs.
     temporary = path.with_name(path.name + ".viz-link-tmp")
     temporary.symlink_to(target, target_is_directory=True)
