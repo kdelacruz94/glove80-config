@@ -12,6 +12,17 @@ SCRIPT = REPO / "scripts/install_viz_layout.py"
 LAYOUT = "V52-Everforest-QWERTY.json"
 
 
+def read_link(path):
+    target = path.readlink()
+    if os.name == "nt":
+        raw = str(target)
+        if raw.startswith("\\\\?\\UNC\\"):
+            return Path("\\\\" + raw[8:])
+        if raw.startswith("\\\\?\\"):
+            return Path(raw[4:])
+    return target
+
+
 class InstallVizLayoutTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=REPO)
@@ -20,7 +31,14 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.home = self.root / "home"
         self.home.mkdir()
         self.data = self.root / "xdg data"
-        self.env = dict(os.environ, HOME=str(self.home), XDG_DATA_HOME=str(self.data))
+        self.env = dict(
+            os.environ,
+            HOME=str(self.home),
+            USERPROFILE=str(self.home),
+            XDG_DATA_HOME=str(self.data),
+        )
+        self.env.pop("HOMEDRIVE", None)
+        self.env.pop("HOMEPATH", None)
         self.installed = self.data / "glove80-config/layout"
         self.viz = self.home / "Downloads/MoergoLayerViz Layout" / LAYOUT
         self.main = self.checkout("main checkout", b'{"version":1,"name":"main"}')
@@ -54,8 +72,8 @@ class InstallVizLayoutTests(unittest.TestCase):
 
     def assert_source(self, root):
         self.assertTrue(self.installed.is_symlink())
-        self.assertEqual(self.installed.readlink(), root / "layout")
-        self.assertEqual(self.viz.readlink(), self.installed / LAYOUT)
+        self.assertEqual(read_link(self.installed), root / "layout")
+        self.assertEqual(read_link(self.viz), self.installed / LAYOUT)
         self.assertEqual(self.viz.read_bytes(), (root / "layout" / LAYOUT).read_bytes())
 
     def test_existing_deployment_follows_updates_preview_and_rollback(self):
@@ -95,8 +113,8 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.run_cli("--source", self.preview)
         self.assert_source(self.preview)
         self.run_cli("--rollback")
-        self.assertEqual(self.installed.readlink(), self.main / "layout")
-        self.assertEqual(self.viz.readlink(), self.main / "layout" / LAYOUT)
+        self.assertEqual(read_link(self.installed), self.main / "layout")
+        self.assertEqual(read_link(self.viz), self.main / "layout" / LAYOUT)
 
     def test_invalid_source_leaves_both_copies_untouched(self):
         self.stage_old_copies()
@@ -145,7 +163,7 @@ class InstallVizLayoutTests(unittest.TestCase):
         saved.symlink_to(self.root / "offline")
         result = self.run_cli("--source", self.main, succeeds=False)
         self.assertIn("backup already exists", result.stderr)
-        self.assertEqual(saved.readlink(), self.root / "offline")
+        self.assertEqual(read_link(saved), self.root / "offline")
         self.assertEqual((self.installed / LAYOUT).read_bytes(), b"old installed layout")
         self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
 
@@ -157,7 +175,7 @@ class InstallVizLayoutTests(unittest.TestCase):
         result = self.run_cli("--rollback", succeeds=False)
         self.assertIn("refusing rollback", result.stderr)
         self.assertEqual(self.installed.read_bytes(), b"independent replacement")
-        self.assertEqual(self.viz.readlink(), self.installed / LAYOUT)
+        self.assertEqual(read_link(self.viz), self.installed / LAYOUT)
         self.assertEqual(self.viz.with_name(LAYOUT + ".before-viz-link").read_bytes(),
                          b"old Downloads layout")
         saved = self.installed.with_name("layout.before-viz-link")
@@ -172,8 +190,8 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.installed.symlink_to(other, target_is_directory=True)
         result = self.run_cli("--rollback", succeeds=False)
         self.assertIn("refusing rollback", result.stderr)
-        self.assertEqual(self.installed.readlink(), other)
-        self.assertEqual(self.viz.readlink(), self.installed / LAYOUT)
+        self.assertEqual(read_link(self.installed), other)
+        self.assertEqual(read_link(self.viz), self.installed / LAYOUT)
 
     def test_rollback_after_preview_checkout_disappears(self):
         self.stage_old_copies()
