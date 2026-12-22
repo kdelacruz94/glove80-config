@@ -68,12 +68,9 @@ values (`&kp _C(L)`) are raw devicetree passthrough and keep their parens.
 
 ## The layout JSON's `version` field
 
-`layout/*.json` must keep the top-level `"version": 1` the Layout Editor writes.
-It is the first key in the file and the only thing a hand-built JSON is likely to
-miss; without it MoergoLayerViz falls back to stale labels rather than erroring,
-so the loss is silent. Round-trip a hand-edit through the editor (import, export)
-if you are unsure, and keep the file byte-identical to that export -- no trailing
-newline.
+`layout/*.json` must keep top-level `"version": 1` (enforced by
+`scripts/check_layout_json.py`, or MoErgoLayerViz silently falls back to stale labels).
+Round-trip hand-edits through the Layout Editor if unsure, keeping no trailing newline.
 
 ## The JSON's encoding aliases are not key differences
 
@@ -106,12 +103,10 @@ current when adding one, because the keymap alone cannot show the dependency:
   On CachyOS xkb ignores the Super and reads these as Ctrl+Alt+F11/F12 (switch to an
   empty tty11/12, so the screen looks frozen); dotfiles' xkb option
   `glove80:no_vt_f11_f12` prevents it. Keep any new Ctrl+Alt+F-key chord off Linux VTs.
-- Terminal layer and base pos 10 / 21 -- every key is ONE held chord that BOTH
-  herdr-app and T3 Code bind to the same concept (herdr tab = T3 thread); right-hand
-  T3-only chords are swallowed by herdr-app. The contract is `herdr-app/keys.json` and
-  `t3/keybindings.json` in `~/Projects/terminal-config`; change a chord there first
-  (both files when it is shared), then re-map the key. README's Terminal table lists
-  each chord.
+- Terminal layer and base pos 10 / 21: T3 Code binds these Terminal chords
+  (`herdr-app` is retired). The contract lives in `t3/keybindings.json` in `dotfiles`;
+  change a chord there first, then re-map the key. README's Terminal table lists each
+  chord.
 
 There is no local build. CI (`.github/workflows/build.yml`) is the only acceptance
 check. Before editing source pins or the workflow, read README's "Pinned firmware
@@ -126,10 +121,3 @@ after each half builds; source-only RGB presence checks cannot establish support
 Raw HID / visualizer settings belong in `config/glove80_lh.conf` (central only).
 Read README's "Config-ID limitation and host compatibility" before changing IDs
 or report sizing; the host currently requires manual layout JSON selection.
-
-## Maintaining this file
-
-Keep this file for knowledge useful to almost every future agent session in this project.
-Do not repeat what the codebase already shows; point to the authoritative file or command instead.
-Prefer rewriting or pruning existing entries over appending new ones.
-When updating this file, preserve this bar for all agents and keep entries concise.

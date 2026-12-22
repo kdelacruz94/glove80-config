@@ -98,7 +98,22 @@ class BundleTests(unittest.TestCase):
             import yaml
         except ImportError:
             self.skipTest("record integration requires the build image's PyYAML")
-        repo = Path(__file__).resolve().parents[1]
+        workflow_src = Path(__file__).resolve().parents[1] / ".github/workflows/build.yml"
+        repo = self.bundle / "repo"
+        (repo / ".github/workflows").mkdir(parents=True)
+        (repo / ".github/workflows/build.yml").write_bytes(workflow_src.read_bytes())
+        git_env = dict(
+            os.environ,
+            GIT_AUTHOR_NAME="Fixture",
+            GIT_AUTHOR_EMAIL="fixture@example.invalid",
+            GIT_COMMITTER_NAME="Fixture",
+            GIT_COMMITTER_EMAIL="fixture@example.invalid",
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+        )
+        subprocess.run(["git", "-C", str(repo), "init", "-q"], env=git_env, check=True)
+        subprocess.run(["git", "-C", str(repo), "add", ".github/workflows/build.yml"], env=git_env, check=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-q", "-m", "fixture"], env=git_env, check=True)
         image = yaml.safe_load((repo / ".github/workflows/build.yml").read_text())["env"]["BUILD_IMAGE"]
         build = self.bundle / "build"
         (build / "zephyr").mkdir(parents=True)
