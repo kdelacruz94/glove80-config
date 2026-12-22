@@ -37,7 +37,13 @@ def main() -> int:
     bad = []
     for path in sorted(Path("layout").glob("*.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
-        layers = data.get("layers") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or type(data.get("version")) is not int or data.get("version") != 1:
+            print(
+                f"{path}: top-level 'version' must be integer 1 (MoErgoLayerViz silently falls back otherwise)",
+                file=sys.stderr,
+            )
+            return 1
+        layers = data.get("layers")
         if not isinstance(layers, list) or not layers:
             print(f"{path}: layers must be a non-empty array", file=sys.stderr)
             return 1

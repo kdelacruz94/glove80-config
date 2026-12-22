@@ -1,0 +1,8 @@
+# Local gate for glove80-config (run via AI-Brain scripts/repo_gate.py).
+executable_scripts = true
+tests = [
+    ["python", "-B", "scripts/check_layout_json.py"],
+    ["python", "-B", "scripts/check_keymap_semantics.py"],
+    ["python", "-B", "scripts/check_home_row_shift.py"],
+    ["python", "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py"],
+]

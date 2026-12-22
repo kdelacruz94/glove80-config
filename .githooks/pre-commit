@@ -1,0 +1,28 @@
+#!/bin/sh
+# Written by AI-Brain scripts/repo_gate.py --install; edit it there, not here.
+# Runs the shared gate on what gate.toml declares, and refuses the commit when
+# the gate cannot be found.
+set -eu
+
+root="$(git rev-parse --show-toplevel)"
+if [ -n "${AI_BRAIN_ROOT:-}" ]; then
+  set -- "$AI_BRAIN_ROOT"
+else
+  common="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
+  set -- "$(dirname "$root")/AI-Brain" "$(dirname "$(dirname "$common")")/AI-Brain"
+fi
+for vault in "$@"; do
+  gate="$vault/scripts/repo_gate.py"
+  if [ -f "$gate" ]; then
+    for py in python3 python py; do
+      if command -v "$py" >/dev/null 2>&1 && "$py" --version >/dev/null 2>&1; then
+        exec "$py" -B "$gate" --staged "$root"
+      fi
+    done
+    echo "pre-commit: no python interpreter found; refusing the commit." >&2
+    exit 1
+  fi
+done
+echo "pre-commit: AI-Brain scripts/repo_gate.py not found (looked in: $*)." >&2
+echo "pre-commit: set AI_BRAIN_ROOT to an AI-Brain checkout. Refusing the commit." >&2
+exit 1
