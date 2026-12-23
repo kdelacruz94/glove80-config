@@ -100,7 +100,7 @@
 //////////////////////////////////////////////////////////////////////////////
 //
 // Everforest per-key RGB indicators are unsupported by the pinned firmware.
-// Firmware/flag changes require a captain decision; see README section
+// Firmware/flag changes require a captain decision; see docs/firmware.md,
 // "Everforest RGB firmware decision". Preserve the block for an approved port.
 //
 // - https://github.com/moergo-sc/zmk/pull/36
@@ -624,7 +624,7 @@
   #undef WRP
   #undef SLO
 #else
-  #warning "Everforest per-key RGB omitted: firmware lacks rgb_colors.h; see README Everforest RGB firmware decision."
+  #warning "Everforest per-key RGB omitted: firmware lacks rgb_colors.h; see docs/firmware.md."
 #endif
 
 
@@ -4042,7 +4042,7 @@ macros {
 // Right Shift, and releasing returns straight to the base layer.
 //
 // Most chords are defined by dotfiles t3/keybindings.json -- change one there
-// first. README's Terminal table marks the few that are T3 Code defaults.
+// first. docs/keys.md lists every chord.
 //
 // Position 75 was free: it held `&stumb LAYER_World RSFT` in stock Engrammer
 // and became a plain `&kp RSHFT` when the World layer was removed.
@@ -4057,7 +4057,7 @@ macros {
 // held across that timer, activates Terminal; its &none keys swallow presses.
 // A repeat press within 300 ms of the previous press forces the tap action.
 // For ordinary held Shift use the dedicated left C6R5 key (position 46).
-// README's Terminal section lists expected gestures and hardware hand tests.
+// docs/keys.md lists expected gestures and hardware hand tests.
 //
 #define TERM_RIGHT_HAND_KEYS 28 29 30 31 32 40 41 42 43 44
 
@@ -4086,7 +4086,7 @@ macros {
     // T3 Code actions. Each macro is a one-tap wrapper for ONE held chord bound
     // in dotfiles t3/keybindings.json or by a T3 Code default. One tap per
     // press: holding never auto-repeats a close or a split.
-    // No focus/composer/version detection: see README's macro prerequisites.
+    // No focus/composer/version detection: see docs/keys.md, macro prerequisites.
     //
     ZMK_MACRO(term_tab_prev, // thread.previous
       wait-ms = <15>;

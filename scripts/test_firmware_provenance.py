@@ -26,7 +26,10 @@ class BundleTests(unittest.TestCase):
                         source_graph_sha256=provenance.digest(self.bundle / manifest),
                         resolved_graph_sha256=provenance.digest(self.bundle / f"west-resolved-{board}.yml"),
                         firmware_sha256=provenance.digest(self.bundle / filename),
-                        config_sha="a" * 40, container="image@sha256:" + "b" * 64)
+                        config_sha="a" * 40, container="image@sha256:" + "b" * 64,
+                        schema_version=1, repository="owner/config", workflow_ref="ref", workflow_sha="c" * 40,
+                        workflow_file_sha256="d" * 64, actions=["actions/checkout@" + "e" * 40],
+                        run_id="1", run_attempt="1", run_url="https://example.invalid/1", tools={"west": "1"})
             (self.bundle / f"provenance-{board}.json").write_text(json.dumps(data))
 
     def test_complete_bundle_writes_verifiable_checksums(self):
@@ -93,6 +96,21 @@ class BundleTests(unittest.TestCase):
                     provenance.verify(self.bundle)
 
 
+    def test_field_missing_or_empty_in_both_halves_is_fatal(self):
+        """Two equally incomplete halves agree with each other, so agreement alone is not proof."""
+        paths = [self.bundle / f"provenance-{board}.json" for board in provenance.EXPECTED]
+        originals = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+        for field in sorted(provenance.IDENTITY):
+            for change in (lambda data, f=field: data.pop(f), lambda data, f=field: data.update({f: ""})):
+                with self.subTest(field=field):
+                    for path, original in zip(paths, originals, strict=True):
+                        data = dict(original)
+                        change(data)
+                        path.write_text(json.dumps(data), encoding="utf-8")
+                    with self.assertRaisesRegex(ValueError, field):
+                        provenance.verify(self.bundle)
+                    self.assertFalse((self.bundle / "SHA256SUMS").exists())
+
     def test_record_packages_actual_uf2_and_required_provenance(self):
         try:
             import yaml
@@ -147,6 +165,7 @@ class BundleTests(unittest.TestCase):
         self.assertEqual(metadata["container"], image)
         self.assertEqual(metadata["firmware_sha256"], provenance.digest(build / "zephyr/zmk.uf2"))
         self.assertTrue(metadata["actions"])
+        self.assertEqual(set(metadata), provenance.IDENTITY | provenance.PER_HALF)
 
 
     def test_right_build_does_not_export_empty_shield(self):
@@ -189,8 +208,27 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(workflow["concurrency"], {
             "group": "${{ github.workflow }}-${{ github.event_name }}-"
                      "${{ github.event.pull_request.number || github.ref }}",
-            "cancel-in-progress": "true",
+            "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
         })
+
+    def test_jobs_are_bounded_pinned_and_read_only_except_the_release(self):
+        try:
+            import yaml
+        except ImportError:
+            self.skipTest("workflow regression requires PyYAML")
+        workflow = yaml.safe_load((Path(__file__).resolve().parents[1] / ".github/workflows/build.yml")
+                                  .read_text(encoding="utf-8"))
+        jobs = workflow["jobs"]
+        self.assertEqual(workflow["permissions"], {"contents": "read"})
+        self.assertEqual({name for name, job in jobs.items() if "permissions" in job}, {"release"})
+        self.assertEqual(jobs["release"]["if"], "github.event_name == 'push' && github.ref == 'refs/heads/main'")
+        self.assertEqual(jobs["release"]["needs"], "bundle")
+        for name, job in jobs.items():
+            with self.subTest(job=name):
+                self.assertLessEqual(job["timeout-minutes"], 45)
+                for step in job["steps"]:
+                    if "uses" in step:
+                        self.assertRegex(step["uses"], r"@[0-9a-f]{40}$")
 
     def test_source_validation_and_active_freeze(self):
         active = SimpleNamespace(name="zmk", revision="a" * 40, abspath="zmk")

@@ -1,4 +1,5 @@
 """Exercise deployment through the CLI, always with an isolated home."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -23,6 +24,12 @@ def read_link(path):
     return target
 
 
+def export(name):
+    """A minimal layout the installer accepts, recognisable by name."""
+    keys = [{"value": "&none"}] * 80
+    return json.dumps({"version": 1, "title": name, "layer_names": ["QWERTY"], "layers": [keys]}).encode()
+
+
 class InstallVizLayoutTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=REPO)
@@ -41,8 +48,8 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.env.pop("HOMEPATH", None)
         self.installed = self.data / "glove80-config/layout"
         self.viz = self.home / "Downloads/MoergoLayerViz Layout" / LAYOUT
-        self.main = self.checkout("main checkout", b'{"version":1,"name":"main"}')
-        self.preview = self.checkout("PR worktree", b'{"version":1,"name":"preview"}')
+        self.main = self.checkout("main checkout", export("main"))
+        self.preview = self.checkout("PR worktree", export("preview"))
 
     def checkout(self, name, content):
         root = self.root / name
@@ -76,13 +83,24 @@ class InstallVizLayoutTests(unittest.TestCase):
         self.assertEqual(read_link(self.viz), self.installed / LAYOUT)
         self.assertEqual(self.viz.read_bytes(), (root / "layout" / LAYOUT).read_bytes())
 
+    def test_unusable_layout_changes_nothing(self):
+        self.stage_old_copies()
+        broken = self.checkout("broken checkout", b'{"layers": []}')
+        result = self.run_cli("--source", broken, succeeds=False)
+        self.assertIn("'version' with integer 1", result.stderr)
+        self.assertEqual(self.viz.read_bytes(), b"old Downloads layout")
+        self.assertEqual(list(self.root.rglob("*.before-viz-link")), [])
+        self.run_cli("--source", self.main)
+        self.run_cli("--source", broken, succeeds=False)
+        self.assert_source(self.main)
+
     def test_existing_deployment_follows_updates_preview_and_rollback(self):
         firmware = self.stage_old_copies()
         self.run_cli("--source", self.main)
         self.assert_source(self.main)
         # A pull can atomically replace the export: both links see the new bytes.
         replacement = self.main / "layout/new.json"
-        replacement.write_bytes(b'{"version":1,"name":"updated main"}')
+        replacement.write_bytes(export("updated main"))
         replacement.replace(self.main / "layout" / LAYOUT)
         self.assert_source(self.main)
         self.run_cli("--source", self.main)  # Idempotent activation.

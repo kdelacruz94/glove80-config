@@ -22,6 +22,7 @@ back to QWERTY for that.
 
 An asterisk marks a shortcut found only in older third-party lists. Try those first.
 
+<!-- key-table: Bitwig complete labels -->
 | Position | Key | Sends | Action |
 |---|---|---|---|
 | 0 | Left C6R1 | A | Automation mode |
@@ -106,6 +107,7 @@ The home row is the white keys and the row above is the black keys, from C to D#
 Home-row modifiers are off here, so notes start on key press and chords do not turn into
 Ctrl or Shift.
 
+<!-- key-table: Bitwig_Keys complete labels -->
 | Position | Key | Sends | Action |
 |---|---|---|---|
 | 24 | Left C4R3 | W | C# |

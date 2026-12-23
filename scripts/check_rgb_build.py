@@ -21,8 +21,8 @@ DRIVER_FLAGS = ("CONFIG_ZMK_RGB_UNDERGLOW", "CONFIG_EXPERIMENTAL_RGB_LAYER")
 
 def check_rgb(app: Path, build: Path) -> str:
     """Return 'implemented' or a deferred reason; reject incomplete integration."""
-    dts = (build / "zephyr/zephyr.dts").read_text()
-    config = (build / "zephyr/.config").read_text()
+    dts = (build / "zephyr/zephyr.dts").read_text(encoding="utf-8")
+    config = (build / "zephyr/.config").read_text(encoding="utf-8")
     node = re.search(r'\bunderglow-layer\s*\{([^{}]*)', dts)
     if node and not re.search(r'\bcompatible\s*=\s*"zmk,underglow-layer"\s*;', node[1]):
         node = None
@@ -51,10 +51,10 @@ def main() -> int:
     if result == "implemented":
         print("ok: generated underglow-layer and per-key RGB driver are enabled")
     else:
-        print(f"::warning::{result}; see README Everforest RGB firmware decision.")
+        print(f"::warning::{result}; see docs/firmware.md, Everforest RGB.")
         summary = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary:
-            with open(summary, "a") as output:
+            with open(summary, "a", encoding="utf-8") as output:
                 output.write(f"\n**RGB validation:** {result}. Hardware RGB testing remains outstanding.\n")
     return 0
 

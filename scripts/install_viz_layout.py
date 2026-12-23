@@ -4,6 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
+from check_layout_json import usable_export
 
 LAYOUT = "V52-Everforest-QWERTY.json"
 BACKUP_SUFFIX = ".before-viz-link"
@@ -68,6 +69,9 @@ def install(source, installed, viz):
     destination = location(installed)
     if source == destination or destination in source.parents:
         raise ValueError("source must be outside the installed layout directory")
+    # Refuse a file the visualizer would silently replace with stale labels.
+    if problems := usable_export(source / LAYOUT):
+        raise ValueError(f"{source / LAYOUT}: {'; '.join(problems)}")
     if managed(installed, viz):
         retarget(installed, source)
         return

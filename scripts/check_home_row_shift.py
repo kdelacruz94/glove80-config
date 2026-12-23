@@ -1,79 +1,106 @@
 #!/usr/bin/env python3
-"""Replay f/j traces through the pinned ZMK C implementation using host adapters.
+"""Replay f/j typing traces through the firmware's own hold-tap code.
 
-Requires Python, cc, and HTTPS access; --source accepts an offline copy of the
-pinned behavior_hold_tap.c. This is a host regression check, not Zephyr/firmware.
+Needs a C compiler and no network. The settings come from the keymap after the C
+preprocessor has run, so they are the ones the firmware gets. This is a host
+regression check: it does not cover Zephyr scheduling, key scanning or HID reports.
+
+scripts/fixtures/behavior_hold_tap.c is an unmodified copy of ZMK's MIT-licensed
+source at the pinned revision. CI passes --source with the checkout it builds from,
+so an upgrade that changes the file fails until the copy is reviewed and replaced.
 """
 import argparse
-import hashlib
-import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
-from urllib.request import urlopen
+
+from keymap_model import KEYMAP, Keymap
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE_SHA256 = "2968f11ed5407d492ad71918e58432ccb8a389e8fc044003782cc46ac689358f"
+FIXTURES = Path(__file__).resolve().parent / "fixtures"
+HOLD_TAP = FIXTURES / "behavior_hold_tap.c"
+TIMEOUT = 120  # seconds for each compiler or replay process
+
+
+def run(*args, **kwargs):
+    return subprocess.run(args, check=True, timeout=TIMEOUT, encoding="utf-8", **kwargs)
+
+
+def preprocess(keymap):
+    """The keymap as the firmware sees it, with every macro and #ifdef resolved."""
+    source = re.sub(r"^\s*#\s*include.*$", "", keymap, flags=re.M)
+    return run("cc", "-E", "-P", "-w", "-undef", "-nostdinc", "-x", "assembler-with-cpp", "-",
+               input=source, stdout=subprocess.PIPE).stdout
+
+
+def number(node, name):
+    """An integer property; the preprocessor leaves arithmetic such as `(150 + 30)`."""
+    text = re.search(rf"\b{name} = <([^>]*)>;", node)[1]
+    if not re.fullmatch(r"[\d\s()+*-]+", text):
+        raise ValueError(f"{name} is not a number: {text!r}")
+    return eval(text)  # digits and arithmetic only, checked above
+
+
+def read_configs(keymap):
+    """C initialisers for the f and j hold-taps, taken from the preprocessed keymap."""
+    if Keymap(keymap).bilateral:
+        raise ValueError("ENFORCE_BILATERAL is on; the replay does not model that mode")
+    text = preprocess(keymap)
+    base = re.search(r"layer_QWERTY \{\s*bindings = <(.*?)>;", text, re.S)[1]
+    keys = [" ".join(key.split()) for key in re.split(r"(?=&)", base) if key.strip()]
+    configs = []
+    for side, position, letter in (("left", 38, "F"), ("right", 41, "J")):
+        if not re.fullmatch(rf"&{side}_index [LR]SFT {letter}", keys[position]):
+            raise ValueError(f"position {position} is {keys[position]!r}, not the {side}_index Shift key")
+        node = re.search(rf"\b{side}_index: \w+ \{{(.*?)\}};", text, re.S)[1]
+        if not re.search(r"\bbindings = <&kp>, <&kp>;", node):
+            raise ValueError(f"{side}_index must hold and tap &kp")
+        if "hold-while-undecided;" in node or "retro-tap;" in node:
+            raise ValueError(f"{side}_index uses an option the replay does not model")
+        flavor = re.search(r'flavor = "([^"]+)"', node)[1].upper().replace("-", "_")
+        positions = re.search(r"hold-trigger-key-positions = <([^>]*)>;", node)[1].split()
+        release = "true" if re.search(r"^\s*hold-trigger-on-release;", node, re.M) else "false"
+        configs.append(
+            f"static const struct behavior_hold_tap_config {side}_cfg = {{"
+            f".flavor=FLAVOR_{flavor},.tapping_term_ms={number(node, 'tapping-term-ms')},"
+            f".require_prior_idle_ms={number(node, 'require-prior-idle-ms')},"
+            f".quick_tap_ms={number(node, 'quick-tap-ms')},.hold_trigger_on_release={release},"
+            ".hold_behavior_dev=\"kp\",.tap_behavior_dev=\"kp\","
+            f".hold_trigger_key_positions_len={len(positions)},"
+            f".hold_trigger_key_positions={{{','.join(positions)}}}}};")
+    return configs
+
+
+def replay(configs):
+    # Only platform headers are removed; decision, capture, release and timer code stay intact.
+    source = re.sub(r"^#include .*$", "", HOLD_TAP.read_text(encoding="utf-8"), flags=re.M)
+    program = (FIXTURES / "home_row_shift.c").read_text(encoding="utf-8")
+    program = program.replace("/* PINNED_HOLD_TAP_SOURCE */", source)
+    program = program.replace("/* KEYMAP_CONFIG */", "\n".join(configs))
+    with tempfile.TemporaryDirectory() as build:
+        path = Path(build)
+        (path / "replay.c").write_text(program, encoding="utf-8")
+        run("cc", "-std=gnu11", "-O0", "-Wall", "-Werror", "-Wno-unused-function", "-Wno-unused-variable",
+            str(path / "replay.c"), "-o", str(path / "replay"))
+        run(str(path / "replay"))
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--source", type=Path, help="firmware checkout's behavior_hold_tap.c to compare with the copy")
+    parser.add_argument("--root", type=Path, default=ROOT)
     args = parser.parse_args()
-    manifest = (ROOT / "config/west.yml").read_text()
-    revision = re.search(r"name: zmk\n\s+remote: moergo-sc\n\s+revision: ([0-9a-f]{40})", manifest)[1]
-    url = f"https://raw.githubusercontent.com/moergo-sc/zmk/{revision}/app/src/behaviors/behavior_hold_tap.c"
-    if args.source:
-        source = args.source.read_bytes()
-    else:
-        with urlopen(url, timeout=60) as response:
-            source = response.read()
-    if hashlib.sha256(source).hexdigest() != SOURCE_SHA256:
-        raise ValueError("hold-tap source changed; review the host adapters before updating its hash")
-
-    keymap = (ROOT / "config/glove80.keymap").read_text()
-    export = json.loads((ROOT / "layout/V52-Everforest-QWERTY.json").read_text())["custom_defined_behaviors"]
-    assert not re.search(r"^\s*#define (ENFORCE_BILATERAL|SHIFT_FORGIVENESS)\b", keymap, re.M), "host replay needs adaptation for optional behavior paths"
-    configs = []
-    for side, hand in [("left", "RIGHT_HAND_KEYS"), ("right", "LEFT_HAND_KEYS")]:
-        node_pattern = rf"{side}_index: homey_{side}_index {{(.*?)\n  }};"
-        node = re.search(node_pattern, keymap, re.S)[1]
-        assert node == re.search(node_pattern, export, re.S)[1], f"{side} index JSON differs"
-        hand = re.search(r"hold-trigger-key-positions = <(\w+)>;", node)[1]
-        positions = re.search(r"#define\s+\\\s*" + hand + r"(.*?)(?=\n  #)", keymap, re.S)[1]
-        positions = re.findall(r"\b\d+\b", positions)
-        flavor = re.search(r'flavor = "([^"]+)"', node)[1].upper().replace("-", "_")
-        settings = {}
-        for name in ["TAPPING_TERM", "PRIOR_IDLE"]:
-            pattern = rf"#define HRM_SHIFT_{name}_MS (\d+)"
-            settings[name] = re.search(pattern, keymap)[1]
-            assert settings[name] == re.search(pattern, export)[1], f"{name} JSON differs"
-        quick_tap = re.search(r"quick-tap-ms = <(\d+)>;", node)[1]
-        release = "true" if re.search(r"^\s*hold-trigger-on-release;", node, re.M) else "false"
-        assert "hold-while-undecided;" not in node.split("#ifdef SHIFT_FORGIVENESS")[0]
-        configs.append(
-            f"static const struct behavior_hold_tap_config {side}_cfg = {{"
-            f".flavor=FLAVOR_{flavor},.tapping_term_ms={settings['TAPPING_TERM']},"
-            f".require_prior_idle_ms={settings['PRIOR_IDLE']},.quick_tap_ms={quick_tap},"
-            f".hold_trigger_on_release={release},.hold_behavior_dev=\"kp\",.tap_behavior_dev=\"kp\","
-            f".hold_trigger_key_positions_len={len(positions)},"
-            ".hold_trigger_key_positions={" + ",".join(positions) + "}};"
-        )
-    fixture = (ROOT / "scripts/fixtures/home_row_shift.c").read_text()
-    # Only platform headers are replaced; decision, capture, release and timer code stay intact.
-    source = re.sub(r"^#include .*$", "", source.decode(), flags=re.M)
-    fixture = fixture.replace("/* PINNED_HOLD_TAP_SOURCE */", source)
-    fixture = fixture.replace("/* KEYMAP_CONFIG */", "\n".join(configs))
-    scratch = ROOT / ".scratch"
-    scratch.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=scratch) as build:
-        path = Path(build)
-        (path / "replay.c").write_text(fixture)
-        subprocess.run(["cc", "-std=gnu11", "-O0", "-Wall", "-Werror", "-Wno-unused-function",
-                        "-Wno-unused-variable", str(path / "replay.c"), "-o", str(path / "replay")], check=True)
-        subprocess.run([str(path / "replay")], check=True)
+    try:
+        if args.source and args.source.read_bytes() != HOLD_TAP.read_bytes():
+            raise ValueError(f"{args.source} differs from {HOLD_TAP.name}; review it, then replace the copy")
+        replay(read_configs((args.root / KEYMAP).read_text(encoding="utf-8")))
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"FAIL f/j replay: {error}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -25,36 +25,37 @@ is position 79. The README and the layout JSON's `notes` field both use that nam
 
 ## Editing a binding
 
-Edit `config/glove80.keymap` and `layout/<name>.json` in the same commit; they are two
-views of one layout. The JSON round-trips through
-`json.dumps(d, indent=2, ensure_ascii=False)` with no diff churn, so a scripted
-single-index edit stays a single-hunk diff. The JSON's `custom_devicetree` and
-`custom_defined_behaviors` must equal the keymap's matching sections byte for byte.
+Edit `config/glove80.keymap`, then run `python3 scripts/sync_layout.py`. It copies the
+change into `layout/V52-Everforest-QWERTY.json`, including added, removed or reordered
+layers, and drops the old key's visualizer label. Commit both files together. Editor-managed
+combos and macros (the `Automatically generated` sections) still need the same edit by
+hand in both files.
 
-`scripts/check_keymap_semantics.py` (CI, gates the builds) enforces that sync and
-models layer resolution: recovery to QWERTY, reset-combo coverage, overlay masking.
-Its `PENDING` table holds known findings owned by other cards; a fix that clears one
-fails CI until that entry is deleted. Combo `layers` use the named
-`COMBO_LAYERS_*` groups, not numbers.
+`scripts/check_keymap_semantics.py` (CI, gates the builds) compares the two files and
+models layer resolution. If it reports `unmodelled:<name>`, teach
+`scripts/keymap_model.py` what the new behavior does with its layer. Its `PENDING` table
+holds known findings; a fix that clears one fails CI until that entry is deleted.
 
-Layer index is precedence (higher wins). Before adding or moving a layer, read
-README's "Layer precedence" bands; the checker requires its table to match keymap
-order. Reordering means moving the keymap `layer_*` block and the JSON `layers`
-entry, renumbering the JSON's numeric `&to`/`&tog`/`&sl` params and combo `layers`,
-and any numeric combo lists in the custom DTS.
+A doc table under `<!-- key-table: LAYER ... -->` is checked against the keymap: position,
+key name and chord. With `labels`, the visualizer description must read
+`Action (Sends)`. Fix the docs or the label, not the check.
+
+Layer index is precedence (higher wins). Before adding or moving a layer, read README's
+"Layer precedence" bands; the checker requires its table to match keymap order. Combo
+`layers` use the named `COMBO_LAYERS_*` groups, not numbers.
 
 ## Home-row Shift tuning
 
 Before tuning the active f/j hold-taps (`left_index` / `right_index`), read
-README's "Home-row Shift" section for the hold requirement, timer and
+`docs/home-row-shift.md` for the hold requirement, timer and
 prior-idle knobs, host replay command, and hand tests. `left_index` /
 `right_index` currently use `tap-preferred`, `200 ms` tapping term, `0 ms`
 prior idle (no mid-flow lockout), and `hold-trigger-on-release` (matching
 Ctrl/Alt/Win so held same-hand Shift and multi-mod chords activate across the
 timer while same-hand taps releasing before 200 ms still veto Shift).
-Behavior edits must also update the JSON's `custom_defined_behaviors` string.
+Run `sync_layout.py` after a behavior edit.
 
-For Win+Space diagnostics and flash tests, read README's "Win+Space" section.
+For Win+Space diagnostics and flash tests, read `docs/keys.md`, "Win+Space".
 Space's 200 ms Symbol hold timer applies even with a modifier held; the GUI-aware
 wrapper must retain GUI via `keep-mods` so the host sees the shortcut.
 
@@ -88,24 +89,24 @@ current when adding one, because the keymap alone cannot show the dependency:
 - `F13` (base pos 22, Terminal pos 4) -- Handy on Windows, hyprwhspr on CachyOS.
 - `F15` (base pos 5, right C2R1) -- MoErgoLayerViz toggle via its host hotkey.
 - `F16` (base pos 3) -- Flow Launcher on Windows; migration and host caveats in
-  README's "Flow Launcher — dedicated key" section.
+  `docs/keys.md`, "Flow Launcher".
 - `F17` (base pos 2, left C4R1) opens T3 Brief through the host launcher.
 - `F14` (Function pos 45 only) -- host mute binding on Windows and CachyOS/Hyprland;
-  see the base-layer shortcuts section in `README.md`.
+  see `docs/keys.md`, "Other base-layer shortcuts".
 - On CachyOS/Hyprland, `F13`-`F17` arrive as `XF86Tools` / `XF86Launch5`-`8`
-  (keycodes 191-195), so a Hyprland bind named `"F13"` never fires. README's
+  (keycodes 191-195), so a Hyprland bind named `"F13"` never fires. `docs/keys.md`,
   "CachyOS: F13 to F17 need Linux key names" has the table.
 - `LG(LS(S))` (base pos 4) -- native on Windows; on CachyOS/Hyprland the same chord
   must be bound to a `grim`/`slurp` or `hyprshot` command.
 - `LC(LA(LG(F11)))` / `LC(LA(LG(F12)))` (base pos 0 / 1) -- absolute monitor input
   select (DisplayPort / USB-C) via ControlMyMonitor VCP `0x60`; per-machine setup in
-  `README.md`. Replaced the round-2 single toggle key.
+  `docs/keys.md`. Replaced the round-2 single toggle key.
   On CachyOS xkb ignores the Super and reads these as Ctrl+Alt+F11/F12 (switch to an
   empty tty11/12, so the screen looks frozen); dotfiles' xkb option
   `glove80:no_vt_f11_f12` prevents it. Keep any new Ctrl+Alt+F-key chord off Linux VTs.
 - Terminal layer and base pos 10 / 21: T3 Code binds these Terminal chords
   directly. The contract lives in `t3/keybindings.json` in `dotfiles`;
-  change a chord there first, then re-map the key. README's Terminal table lists each
+  change a chord there first, then re-map the key. `docs/keys.md` lists each
   chord.
 
 - `Bitwig` / `Bitwig_Keys` layers: Bitwig Studio's own shortcuts. `Bitwig_Keys` needs
@@ -113,15 +114,15 @@ current when adding one, because the keymap alone cannot show the dependency:
   See `docs/bitwig.md`.
 
 There is no local build. CI (`.github/workflows/build.yml`) is the only acceptance
-check. Before editing source pins or the workflow, read README's "Pinned firmware
-builds and provenance" and "Two traps worth remembering" sections; imported Zephyr
+check. Before editing source pins or the workflow, read
+`docs/firmware.md`; imported Zephyr
 needs its own override with MoErgo's imports/exclusions preserved.
 
-Everforest per-key RGB is deferred on the current firmware; read README's
-"Everforest RGB firmware decision" before changing pins or RGB flags.
+Everforest per-key RGB is deferred on the current firmware; read
+"Everforest RGB firmware decision" in `docs/firmware.md` before changing pins or RGB flags.
 `scripts/check_rgb_build.py` validates generated DTS and driver configuration
 after each half builds; source-only RGB presence checks cannot establish support.
 
 Raw HID / visualizer settings belong in `config/glove80_lh.conf` (central only).
-Read README's "Config-ID limitation and host compatibility" before changing IDs
+Read `docs/visualizer.md`, "Config-ID limitation and host compatibility", before changing IDs
 or report sizing; the host currently requires manual layout JSON selection.
