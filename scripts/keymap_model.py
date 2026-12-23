@@ -50,8 +50,9 @@ class Keymap:
         # The home-row macros press their helper layer only in this optional mode.
         self.bilateral = bool(re.search(r"^\s*#define ENFORCE_BILATERAL\b", text, re.M))
         self.macros = {
-            name: split_bindings(body) for name, body in
-            re.findall(r"^\s*ZMK_MACRO\((\w+),(?:(?!ZMK_MACRO).)*?\bbindings\s*= <([^>]*)>;", text, re.S | re.M)
+            name: [step for group in re.findall(r"<([^<>]*)>", body) for step in split_bindings(group)]
+            for name, body in
+            re.findall(r"^\s*ZMK_MACRO\((\w+),(?:(?!ZMK_MACRO).)*?\bbindings\s*= (<[^;]*>);", text, re.S | re.M)
         }
         self.combos = [Combo(self, *found) for found in combo_nodes(text)]
 
@@ -109,6 +110,7 @@ class Keymap:
 
 
 def split_bindings(body):
+    body = re.sub(r"//.*|/\*.*?\*/", "", body)
     return [" ".join(b.split()) for b in re.split(r"(?=&)", body) if b.strip()]
 
 

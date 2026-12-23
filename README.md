@@ -29,8 +29,16 @@ makes the layout diffable and lets the firmware carry things the Layout Editor c
    }
    ```
 
-3. Flash `raw_hid_adapter-glove80_lh-zmk.uf2` to the **left** half and
-   `glove80_rh-zmk.uf2` to the **right** half. The files differ: never flash one to both.
+3. Flash the **right** half with `glove80_rh-zmk.uf2`: plug USB into it, hold Magic and tap
+   position 45 (right C6R4). A drive named `GLV80RHBOOT` appears; copy the file onto it.
+4. Flash the **left** half with `raw_hid_adapter-glove80_lh-zmk.uf2`: move the USB cable,
+   hold Magic and tap position 34 (left C6R4). The drive is `GLV80LHBOOT`. The files
+   differ: never copy one to both halves.
+5. Load the release's layout JSON in the [visualizer](docs/visualizer.md).
+
+If a drive does not appear, switch that half off, hold its C6R6 and C3R3 keys, and switch
+it on. This works even with broken firmware
+([MoErgo's guide](https://docs.moergo.com/glove80-user-guide/customizing-key-layout/)).
 
 To try a pull request before merging, download the `firmware` artifact from its build
 instead: `gh run download RUN_ID -n firmware -D <empty folder>`. Artifacts expire after
@@ -77,7 +85,8 @@ the physical keyboard.
 
 `check_keymap_semantics.py` proves what compiling cannot: every layer has 80 keys, both
 files and the documented key tables agree, every mode has a way back to QWERTY and an
-emergency reset that can be pressed, no two combos fight over the same keys, no layer is
+emergency reset that can be pressed, no two combos fight over the same keys, risky
+keys stay on Magic, no layer is
 hidden behind the one that opens it, and Magic can be reached from every mode.
 
 ## Layers
@@ -95,7 +104,8 @@ Layers beyond stock Engrammer: **Excel**, the games **Gaming** (WoW), **Maple** 
 | 22 | Left C6R3 | to `Gaming` |
 | 23 | Left C5R3 | to `Maple` |
 
-LoL is still an empty placeholder with no selector. Add the selector at position 24 in
+[The Magic layer](docs/keys.md#magic-layer) also holds Bluetooth, USB, restart and
+bootloader keys. LoL is still an empty placeholder with no selector. Add the selector at position 24 in
 the same change that gives it keys.
 
 **Emergency return to QWERTY:** press the three upper thumb keys of either hand
@@ -120,7 +130,7 @@ ZMK resolves a key on the **highest-numbered active layer** whose binding is not
 | Index | Layer | Role |
 |---|---|---|
 | 0 | `QWERTY` | default base |
-| 1 | `Typing` | QWERTY-only: plain home row and thumbs; T5+T6 holds it, RH C1R5+C2R6 toggles it |
+| 1 | `Typing` | QWERTY-only: plain home row and thumbs; T5+T6 holds it, RH C1R5+C2R6 toggles it after a pause |
 | 2 | `LeftPinky` | home-row-mod helper |
 | 3 | `LeftRingy` | home-row-mod helper |
 | 4 | `LeftMiddy` | home-row-mod helper |

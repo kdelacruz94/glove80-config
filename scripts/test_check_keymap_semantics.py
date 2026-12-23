@@ -13,7 +13,8 @@ import key_tables  # noqa: E402
 import keymap_model as model_of  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-FILES = [semantics.KEYMAP, semantics.LAYOUT, semantics.CONF, semantics.SHARED_CONF, *semantics.DOCS]
+FILES = [semantics.KEYMAP, semantics.LAYOUT, semantics.CONF, semantics.SHARED_CONF, semantics.WEST,
+         semantics.PINS_DOC, *semantics.DOCS]
 
 
 def tiny_keymap(*layers):
@@ -144,10 +145,9 @@ class RepoTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(message, result.stderr)
 
-    def test_current_config_passes_with_no_pending_findings(self):
+    def test_current_config_passes(self):
         result = self.check()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("pending (", result.stdout)
 
     def test_layer_with_79_bindings_fails(self):
         def drop(root):
@@ -184,17 +184,21 @@ class RepoTests(unittest.TestCase):
         for name in ("Gaming", "Maple", "Bitwig", "Bitwig_Keys"):
             with self.subTest(layer=name):
                 layer = km.layers[name]
-                self.assertEqual([p for p, b in enumerate(km.bindings[name]) if b.startswith("&magic ")], [79])
+                self.assertEqual([p for p, b in enumerate(km.bindings[name])
+                                  if ("mo", km.layers["Magic"]) in km.actions(b)], [79])
                 self.assertEqual([set(c.positions) for c in resets if layer in c.layers], [{78, 79}])
                 self.assertEqual([c.name for c in km.combos if layer in c.layers and thumbs & set(c.positions)], [])
 
     def test_bitwig_keys_always_pairs_caps_lock_with_the_layer(self):
         """Every way in or out through these keys toggles Caps Lock exactly once."""
         km = semantics.Keymap((REPO / semantics.KEYMAP).read_text(encoding="utf-8"))
-        for name, target in (("on", "Bitwig_Keys"), ("off", "Bitwig"), ("reset", "QWERTY")):
+        for name, target in (("on", "Bitwig_Keys"), ("off", "Bitwig"), ("reset", "QWERTY"), ("magic", "Bitwig")):
             with self.subTest(macro=name):
                 steps = km.macros[f"bitwig_keys_{name}"]
-                self.assertEqual(steps, ["&macro_tap", "&kp CAPS", f"&to LAYER_{target}"])
+                self.assertEqual(steps[:3], ["&macro_tap", "&kp CAPS", f"&to LAYER_{target}"])
+                self.assertEqual(steps.count("&kp CAPS"), 1)
+        exits = {b for b in km.bindings["Bitwig_Keys"] if km.actions(b)}
+        self.assertEqual(exits, {"&bitwig_keys_off", "&bitwig_keys_magic"})
         entries = {(name, binding) for name, layer in km.bindings.items() for binding in layer
                    if ("to", km.layers["Bitwig_Keys"]) in km.actions(binding)}
         self.assertEqual(entries, {("Bitwig", "&bitwig_keys_on")})
@@ -211,6 +215,8 @@ class RepoTests(unittest.TestCase):
                       "&to LAYER_Maple         &to LAYER_LoL")
             self.edit_export(root, lambda d: d["layers"][d["layer_names"].index("Magic")][24].update(
                 value="&to", params=[{"value": d["layer_names"].index("LoL")}]))
+            row = "| 23 | Left C5R3 | `to Maple` | Maple |\n"
+            self.edit(root, "docs/keys.md", row, row + "| 24 | Left C4R3 | `to LoL` | LoL |\n")
         result = self.check(select)
         self.assertEqual(result.returncode, 0, result.stderr)
 
@@ -220,13 +226,6 @@ class RepoTests(unittest.TestCase):
         self.assertFails(self.check(drift), "precedence-doc")
 
     # Each case below is a mistake an earlier review found the checks accepting.
-    KEYMAP_MISTAKES = {
-        "generated macro body": ("sync:macro:&QAT10", ", <&kp N9>\n                , <&macro_release>",
-                                 ", <&kp N7>\n                , <&macro_release>"),
-        "generated combo property": ("sync:combo-props:Shift_F", "combo_Shift_F {",
-                                     "combo_Shift_F {\n            timeout-ms = <90>;"),
-        "generated combo binding": ("sync:combo:ctrl_d", "bindings = <&kp LC(D)>;", "bindings = <&kp LC(E)>;"),
-    }
     CUSTOM_MISTAKES = {
         "reset position outside the keyboard": (
             "combo-keys:sticky_base_layer_reset_left", "key-positions = <POS_LH_T1 POS_LH_T2 POS_LH_T3>;",
@@ -236,6 +235,14 @@ class RepoTests(unittest.TestCase):
             "key-positions = <POS_RH_C5R6 POS_RH_C5R6>;"),
         "reset timeout too short to press": (
             "reset-timeout:corner_reset", "#define COMBO_FIRING_DECAY 50", "#define COMBO_FIRING_DECAY 1"),
+        "reset blocked while typing": (
+            "reset-idle:corner_reset", "    key-positions = <POS_RH_C5R6 POS_RH_C6R6>;",
+            "    require-prior-idle-ms = <60000>;\n    key-positions = <POS_RH_C5R6 POS_RH_C6R6>;"),
+        "bootloader on a combo": (
+            "risky-key:win_a", "bindings = <&kp LG(A)>;", "bindings = <&bootloader>;"),
+        "combo missing from the docs": (
+            "combo-table", "key-positions = <POS_LH_C6R4 POS_LH_C5R4>;",
+            "key-positions = <POS_LH_C6R4 POS_LH_C1R4>;"),
         "two combos on the same keys": (
             "combo-clash:sticky_base_layer_reset_right", "key-positions = <POS_RH_C1R5 POS_RH_C2R6>;",
             "key-positions = <POS_RH_T1 POS_RH_T2 POS_RH_T3>;"),
@@ -247,11 +254,32 @@ class RepoTests(unittest.TestCase):
             "key-table:Terminal:51", "bindings = <&macro_tap &kp LC(U)>;", "bindings = <&macro_tap &kp LC(Y)>;"),
     }
 
-    def test_keymap_only_mistakes_fail(self):
-        for case, (finding, old, new) in self.KEYMAP_MISTAKES.items():
-            with self.subTest(case):
-                self.assertFails(self.check(lambda root, a=old, b=new: self.edit(root, semantics.KEYMAP, a, b)),
-                                 f"FAIL {finding}")
+    def test_generated_macro_changed_in_one_file_fails(self):
+        def change(root):
+            self.edit(root, semantics.KEYMAP, ", <&kp N9>\n                , <&macro_release>",
+                      ", <&kp N7>\n                , <&macro_release>")
+        self.assertFails(self.check(change), "FAIL sync:macro:&QAT10")
+
+    def test_generated_combo_must_match_and_lose_nothing(self):
+        marker = "/* Automatically generated combos definitions */\n/ {\n    combos {\n"
+        node = ("combo_x {{ {}key-positions = <POS_LH_C6R4 POS_LH_C2R4>; bindings = <&kp LS(F)>; "
+                "layers = <LAYER_LoL>; }};\n")
+        export = {"name": "x", "keyPositions": [34, 38], "layers": [12],
+                  "binding": {"value": "&kp", "params": [{"value": "LS", "params": [{"value": "G"}]}]}}
+        for finding, properties, combos in (("sync:combos", "", []), ("sync:combo:x", "", [export]),
+                                            ("sync:combo-props:x", "timeout-ms = <90>; ", [export])):
+            with self.subTest(finding):
+                def change(root, properties=properties, combos=combos):
+                    self.edit(root, semantics.KEYMAP, marker, marker + node.format(properties))
+                    self.edit_export(root, lambda d: d.update(combos=combos))
+                self.assertFails(self.check(change), f"FAIL {finding}")
+
+    def test_risky_keys_stay_on_magic(self):
+        for binding in ("&bootloader", "&bt BT_CLR", "&sys_reset"):
+            with self.subTest(binding):
+                def change(root, binding=binding):
+                    self.edit(root, semantics.KEYMAP, "&kp F13  &none", f"&kp F13  {binding}")
+                self.assertFails(self.check(change), "FAIL risky-key:Terminal:5")
 
     def test_mistakes_made_in_both_files_fail(self):
         for case, (finding, old, new) in self.CUSTOM_MISTAKES.items():
@@ -264,7 +292,6 @@ class RepoTests(unittest.TestCase):
             "sync:macro:&QAT11": lambda d: d["macros"][1]["bindings"].pop(),
             "layer-count": lambda d: d["layers"].append(d["layers"][0]),
             "config:HID_POINTING": lambda d: d["config_parameters"].clear(),
-            "sync:combos": lambda d: d["combos"].pop(),
             "key-label:Bitwig:22": lambda d: d["layers"][d["layer_names"].index("Bitwig")][22]["decoration"].update(
                 description="Undo (Ctrl+S)"),
         }
@@ -284,6 +311,10 @@ class RepoTests(unittest.TestCase):
             "key-table:QWERTY:3": ("docs/keys.md", "| 3 | Left C3R1 | F16 |", "| 3 | Left C3R1 | F17 |"),
             "key-table:Bitwig:11": ("docs/bitwig.md", "| 11 | Left C5R2 | 1 |", "| 11 | Left C4R2 | 1 |"),
             "key-table:Terminal": ("docs/keys.md", "| 23 | Left C5R3 | Ctrl+Shift+W | Settle thread |\n", ""),
+            "key-table:docs/keys.md": ("docs/keys.md", "complete labels -->\n", "complete labels -->\n\n"),
+            "doc-layers": ("README.md", "| Layers | 29 |", "| Layers | 31 |"),
+            "doc-pin:zmk": ("docs/firmware.md", "`ce69e85f", "`de69e85f"),
+            "combo-table:ctrl_d": ("docs/keys.md", "| Ctrl+D | Ctrl+D with", "| Ctrl+E | Ctrl+D with"),
         }
         for finding, (path, old, new) in cases.items():
             with self.subTest(finding):

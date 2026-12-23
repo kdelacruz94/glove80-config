@@ -6,8 +6,9 @@ preprocessor has run, so they are the ones the firmware gets. This is a host
 regression check: it does not cover Zephyr scheduling, key scanning or HID reports.
 
 scripts/fixtures/behavior_hold_tap.c is an unmodified copy of ZMK's MIT-licensed
-source at the pinned revision. CI passes --source with the checkout it builds from,
-so an upgrade that changes the file fails until the copy is reviewed and replaced.
+source at the pinned revision. CI compares it with the checkout it builds from, so an
+upgrade that changes the file fails until the copy is reviewed and replaced. Use
+--source to make the same comparison locally.
 """
 import argparse
 import re
@@ -31,8 +32,9 @@ def run(*args, **kwargs):
 def preprocess(keymap):
     """The keymap as the firmware sees it, with every macro and #ifdef resolved."""
     source = re.sub(r"^\s*#\s*include.*$", "", keymap, flags=re.M)
-    return run("cc", "-E", "-P", "-w", "-undef", "-nostdinc", "-x", "assembler-with-cpp", "-",
-               input=source, stdout=subprocess.PIPE).stdout
+    with tempfile.TemporaryDirectory() as empty:  # older GCC rejects __has_include with no search path
+        return run("cc", "-E", "-P", "-w", "-undef", "-nostdinc", "-I", empty, "-x", "assembler-with-cpp", "-",
+                   input=source, stdout=subprocess.PIPE).stdout
 
 
 def number(node, name):
@@ -43,11 +45,25 @@ def number(node, name):
     return eval(text)  # digits and arithmetic only, checked above
 
 
+HOLD_RANGE = range(100, 501)  # ms: shorter fires while typing, longer feels broken
+
+
+def check_hold_times(text):
+    """Every compiled hold-tap needs a usable hold time, not only f and j."""
+    nodes = re.findall(r"(\w+): \w+ \{([^{}]*zmk,behavior-hold-tap[^{}]*)\}", text)
+    for label, node in nodes:
+        if "tapping-term-ms" in node and number(node, "tapping-term-ms") not in HOLD_RANGE:
+            raise ValueError(f"{label} holds after {number(node, 'tapping-term-ms')} ms, "
+                             f"outside {HOLD_RANGE.start}-{HOLD_RANGE.stop - 1} ms")
+    return len(nodes)
+
+
 def read_configs(keymap):
     """C initialisers for the f and j hold-taps, taken from the preprocessed keymap."""
     if Keymap(keymap).bilateral:
         raise ValueError("ENFORCE_BILATERAL is on; the replay does not model that mode")
     text = preprocess(keymap)
+    check_hold_times(text)
     base = re.search(r"layer_QWERTY \{\s*bindings = <(.*?)>;", text, re.S)[1]
     keys = [" ".join(key.split()) for key in re.split(r"(?=&)", base) if key.strip()]
     configs = []

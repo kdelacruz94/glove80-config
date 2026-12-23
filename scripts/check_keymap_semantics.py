@@ -4,10 +4,6 @@ UUID agreement, persistent-mode recovery, overlay precedence and Magic access.
 
 Per-key RGB presence needs the generated devicetree, so scripts/check_rgb_build.py
 checks it after each board build instead.
-
-Findings that a sibling card has not fixed yet are listed in PENDING. A pending
-finding is reported but does not fail; a pending entry that no longer fires
-does fail, so the fixing card must delete its entry and the check turns on.
 """
 import argparse
 import json
@@ -23,8 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CONF = "config/glove80_lh.conf"
 SHARED_CONF = "config/glove80.conf"
 README = "README.md"
+WEST = "config/west.yml"
+PINS_DOC = "docs/firmware.md"
 DOCS = (README, "docs/keys.md", "docs/bitwig.md")
-PENDING = {}
 
 
 def check_recovery(km, edges):
@@ -136,6 +133,20 @@ def check_modelled(km):
             yield f"unmodelled:{unknown}", f"teach keymap_model.actions what {binding!r} does"
 
 
+# Keys that take the keyboard offline or unpair it; one slip on a typing layer is costly.
+RISKY = re.compile(r"&(bootloader|sys_reset|bt BT_(CLR|CLR_ALL|DISC))\b")
+
+
+def check_risky_keys(km):
+    for name, layer in km.bindings.items():
+        for position, binding in enumerate(layer):
+            if name != "Magic" and RISKY.match(binding):
+                yield f"risky-key:{name}:{position}", f"{binding} belongs on the Magic layer only"
+    for combo in km.combos:
+        if RISKY.match(combo.binding):
+            yield f"risky-key:{combo.name}", f"{combo.binding} must not be a combo"
+
+
 RESET_TIMEOUT = range(30, 101)  # ms: reachable by hand, but not by ordinary typing
 
 
@@ -147,9 +158,12 @@ def check_combos(km):
             yield f"combo-keys:{combo.name}", f"needs two or more distinct positions 0-{POSITIONS - 1}, has {keys}"
         if None in combo.layers:
             yield f"combo-layers:{combo.name}", f"names an unknown layer: {combo.properties['layers']}"
-        if ("to", 0) in km.actions(combo.binding) and combo.timeout not in RESET_TIMEOUT:
-            yield (f"reset-timeout:{combo.name}",
-                   f"{combo.timeout} ms is outside {RESET_TIMEOUT.start}-{RESET_TIMEOUT.stop - 1} ms")
+        if ("to", 0) in km.actions(combo.binding):
+            if combo.timeout not in RESET_TIMEOUT:
+                yield (f"reset-timeout:{combo.name}",
+                       f"{combo.timeout} ms is outside {RESET_TIMEOUT.start}-{RESET_TIMEOUT.stop - 1} ms")
+            if "require-prior-idle-ms" in combo.properties:
+                yield f"reset-idle:{combo.name}", "an emergency reset must also work right after a key press"
         for other in seen:
             if set(other.positions) == set(keys) and other.layers & combo.layers:
                 shared = [km.names[i] for i in sorted((other.layers & combo.layers) - {None})]
@@ -215,6 +229,15 @@ def check_uuid(export, conf, readme):
         yield "uuid", f"layout UUIDs disagree: {found}"
 
 
+def check_facts(km, readme, west, pins):
+    """Numbers and revisions the docs repeat."""
+    if f"| Layers | {len(km.names)} |" not in readme:
+        yield "doc-layers", f"{README} must say `| Layers | {len(km.names)} |`"
+    for project, revision in re.findall(r"- name: ([\w-]+)\n(?:\s+remote: .*\n)?\s+revision: ([0-9a-f]{40})", west):
+        if not re.search(rf"\| `{revision}` \| `{re.escape(WEST)}`, `{project}` \|", pins):
+            yield f"doc-pin:{project}", f"{PINS_DOC} does not list the {WEST} revision {revision}"
+
+
 def check_config(km, export, shared, central):
     """Firmware switches the keymap and the visualizer need."""
     def enabled(text, flag):
@@ -244,6 +267,8 @@ def findings(root):
     yield from check_uuid(export, read(CONF), readme)
     yield from check_config(km, export, read(SHARED_CONF), read(CONF))
     yield from check_precedence_doc(km, readme)
+    yield from check_facts(km, readme, read(WEST), read(PINS_DOC))
+    yield from check_risky_keys(km)
     unmodelled = list(check_modelled(km))
     yield from unmodelled
     shaped = (export["layer_names"] == km.names == list(km.bindings)
@@ -266,18 +291,10 @@ def main():
     args = parser.parse_args()
     found = dict(findings(args.root))
     for key in sorted(found):
-        if key in PENDING:
-            print(f"pending ({PENDING[key]}): {key}: {found[key]}")
-    failed = sorted(set(found) - set(PENDING))
-    stale = [] if failed else sorted(set(PENDING) - set(found))  # judge stale on a clean model
-    for key in failed:
         print(f"FAIL {key}: {found[key]}", file=sys.stderr)
-    for key in stale:
-        print(f"FAIL {key}: fixed; delete its PENDING entry ({PENDING[key]}) "
-              "so the check stays on", file=sys.stderr)
-    if failed or stale:
+    if found:
         return 1
-    print(f"ok: semantic checks pass ({len(PENDING)} pending findings for sibling cards)")
+    print("ok: both files, the docs and the layer rules agree")
     return 0
 
 

@@ -35,6 +35,13 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(key["params"], [{"value": "LC", "params": [{"value": "LS", "params": [{"value": "LBKT"}]}]}])
         self.assertNotIn("description", key["decoration"])
 
+    def test_missing_key_names_the_layer(self):
+        with self.assertRaisesRegex(ValueError, "layer Terminal has 79 keys"):
+            sync_layout.sync(Keymap(self.replace("&kp F13  &none", "&kp F13")), copy.deepcopy(EXPORT))
+
+    def test_comment_inside_a_layer_is_not_a_key(self):
+        self.assertEqual(self.sync(self.replace("&kp F13  &none", "&kp F13 // dictate\n  &none"))[0], [])
+
     def test_custom_section_edit_is_copied(self):
         changed, _ = self.sync(self.replace("#define COMBO_FIRING_DECAY 50", "#define COMBO_FIRING_DECAY 45"))
         self.assertEqual(changed, ["custom_defined_behaviors"])

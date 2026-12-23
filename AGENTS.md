@@ -28,20 +28,19 @@ is position 79. The README and the layout JSON's `notes` field both use that nam
 Edit `config/glove80.keymap`, then run `python3 scripts/sync_layout.py`. It copies the
 change into `layout/V52-Everforest-QWERTY.json`, including added, removed or reordered
 layers, and drops the old key's visualizer label. Commit both files together. Editor-managed
-combos and macros (the `Automatically generated` sections) still need the same edit by
+combos and macros (the `Automatically generated` sections, now only the `QAT` macros) still need the same edit by
 hand in both files.
 
 `scripts/check_keymap_semantics.py` (CI, gates the builds) compares the two files and
 models layer resolution. If it reports `unmodelled:<name>`, teach
-`scripts/keymap_model.py` what the new behavior does with its layer. Its `PENDING` table
-holds known findings; a fix that clears one fails CI until that entry is deleted.
+`scripts/keymap_model.py` what the new behavior does with its layer.
 
 A doc table under `<!-- key-table: LAYER ... -->` is checked against the keymap: position,
 key name and chord. With `labels`, the visualizer description must read
-`Action (Sends)`. Fix the docs or the label, not the check.
+`Action (Sends)`. The `<!-- combo-table -->` table must list every combo. Fix the docs or the label, not the check.
 
 Layer index is precedence (higher wins). Before adding or moving a layer, read README's
-"Layer precedence" bands; the checker requires its table to match keymap order. Combo
+"Layer precedence" bands; the checker requires its table to match keymap order. ZMK allows at most 32 layers. Combo
 `layers` use the named `COMBO_LAYERS_*` groups, not numbers.
 
 ## Home-row Shift tuning

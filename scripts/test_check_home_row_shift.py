@@ -1,4 +1,5 @@
 """The f/j replay must test the settings the firmware gets, or fail."""
+import re
 import shutil
 import subprocess
 import sys
@@ -45,6 +46,20 @@ class ReplayTests(unittest.TestCase):
         for name, text in cases.items():
             with self.subTest(name), self.assertRaises(ValueError):
                 replay.read_configs(text)
+
+    def test_unusable_hold_time_on_any_key_fails(self):
+        changed = TEXT.replace("tapping-term-ms = <THUMB_HOLDING_TIME>;", "tapping-term-ms = <2000>;", 1)
+        self.assertNotEqual(changed, TEXT)
+        with self.assertRaisesRegex(ValueError, "2000 ms"):
+            replay.read_configs(changed)
+
+    def test_guide_repeats_the_real_timing(self):
+        guide = (REPO / "docs/home-row-shift.md").read_text(encoding="utf-8")
+        for field, documented in (("tapping_term_ms", "tapping-term-ms"), ("quick_tap_ms", "quick-tap-ms"),
+                                  ("require_prior_idle_ms", "require-prior-idle-ms")):
+            value = re.search(rf"\| `{documented}` \| (\d+) \|", guide)[1]
+            for config in replay.read_configs(TEXT):
+                self.assertIn(f".{field}={value},", config)
 
     def run_script(self, *args):
         return subprocess.run([sys.executable, str(REPO / "scripts/check_home_row_shift.py"), *args],

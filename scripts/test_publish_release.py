@@ -24,13 +24,16 @@ class ReleaseTests(unittest.TestCase):
             f"{hashlib.sha256(b'left').hexdigest()}  left.uf2\n", encoding="utf-8")
         self.log = self.root / "log"
 
-    def publish(self, exists=False):
+    def publish(self, draft=None):
+        """Run the script; `draft` is what `gh release view` answers, None for no release."""
         gh = self.root / "gh"
-        gh.write_text(f'#!/bin/sh\necho "$@" >> "{self.log}"\n[ "$2" != view ] || exit {0 if exists else 1}\n',
+        answer = "exit 1" if draft is None else f"echo {draft}"
+        gh.write_text(f'#!/bin/sh\necho "$@" >> "{self.log}"\nif [ "$2" = view ]; then {answer}; fi\n',
                       encoding="utf-8")
         gh.chmod(0o755)
         env = dict(os.environ, PATH=f"{self.root}{os.pathsep}{os.environ['PATH']}")
-        return subprocess.run([str(SCRIPT), str(self.bundle), "fw-7", COMMIT], env=env, capture_output=True)
+        return subprocess.run([str(SCRIPT), str(self.bundle), "fw-7", COMMIT], env=env, cwd=SCRIPT.parents[1],
+                              capture_output=True)
 
     def test_publishes_every_file_at_the_built_commit(self):
         self.assertEqual(self.publish().returncode, 0)
@@ -39,10 +42,16 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f"--target {COMMIT}", create)
         for name in ("left.uf2", "SHA256SUMS"):
             self.assertIn(str(self.bundle / name), create)
+        self.assertIn("layout/V52-Everforest-QWERTY.json", create)
 
     def test_existing_release_is_never_replaced(self):
-        self.assertEqual(self.publish(exists=True).returncode, 0)
+        self.assertEqual(self.publish(draft="false").returncode, 0)
         self.assertNotIn("create", self.log.read_text(encoding="utf-8"))
+
+    def test_unfinished_draft_is_replaced(self):
+        self.assertEqual(self.publish(draft="true").returncode, 0)
+        calls = [line.split()[1] for line in self.log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual(calls, ["view", "delete", "create"])
 
     def test_damaged_firmware_is_not_published(self):
         (self.bundle / "left.uf2").write_bytes(b"damaged")

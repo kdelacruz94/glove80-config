@@ -23,7 +23,7 @@ differs from its pin. GitHub's Ubuntu runner and artifact service are not pinned
 
 The graph was first proven in
 [run 37090566575](https://github.com/kdelacruz94/glove80-config/actions/runs/37090566575).
-Two separate builds of commit `141c3453385c5e6d4b14ec57d02d50ec2a1ca1df`
+Two builds of the same files, commits `141c345` and `6929dcb`
 ([38645294885](https://github.com/kdelacruz94/glove80-config/actions/runs/38645294885),
 [38643864962](https://github.com/kdelacruz94/glove80-config/actions/runs/38643864962))
 gave byte-identical UF2 files, so the build is reproducible.
@@ -51,7 +51,7 @@ gave byte-identical UF2 files, so the build is reproducible.
 
 Before publishing, CI requires every provenance field and checks that both halves came
 from the same commit, sources and tools. To repeat that check on a downloaded set, run
-`python3 scripts/firmware_provenance.py verify <folder>`. To confirm which commit a file
+`python3 scripts/firmware_provenance.py verify <folder>` with only one build in the folder. To confirm which commit a file
 came from, compare `config_sha` in both provenance files with the release's commit.
 
 ## Two traps worth remembering

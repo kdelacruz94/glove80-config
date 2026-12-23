@@ -49,10 +49,10 @@ in the host replay.
 The behavior was checked against the [pinned MoErgo hold-tap source](https://github.com/moergo-sc/zmk/blob/ce69e85f585c724142aae37ddf8a7e019ff19e93/app/src/behaviors/behavior_hold_tap.c)
 and its [matching documentation](https://github.com/moergo-sc/zmk/blob/ce69e85f585c724142aae37ddf8a7e019ff19e93/docs/docs/keymaps/behaviors/hold-tap.mdx).
 Run `python3 scripts/check_home_row_shift.py` to replay the actual pinned C
-implementation with host event/timer adapters. It downloads that immutable
-source, checks its SHA256, and reads the keymap's active settings and position
-lists; it also checks the JSON's f/j behavior copies. An offline source copy
-can be supplied with `--source <behavior_hold_tap.c>`. The replay excludes other
+implementation with host event/timer adapters. It uses the copy in
+`scripts/fixtures/behavior_hold_tap.c`, which CI compares with the source it builds, and
+reads the settings after the C preprocessor has run, so they are the ones the firmware
+gets. It also rejects any hold time outside 100-500 ms. The replay excludes other
 behaviors, transport/scanning, Zephyr scheduling, and real HID reports; both CI
 firmware builds and keyboard testing are still required.
 
@@ -72,5 +72,6 @@ After flashing **each half's matching UF2**, test in a plain text editor:
 
 The calibration knobs are `HRM_SHIFT_TAPPING_TERM_MS` (200) and
 `HRM_SHIFT_PRIOR_IDLE_MS` (0) near the top of the keymap and in the JSON's
-`custom_defined_behaviors`. Synchronize both files, rebuild, and repeat the
-checklist after any adjustment.
+`custom_defined_behaviors`. After any adjustment, run `scripts/sync_layout.py`, update
+the expected results in `scripts/fixtures/home_row_shift.c`, rebuild, and repeat the
+checklist.

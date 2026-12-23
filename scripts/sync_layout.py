@@ -64,6 +64,9 @@ def match_layers(km, export):
 def sync(km, export):
     """Update `export` in place; return a line for each thing that changed."""
     changed = []
+    for name in km.names:
+        if (count := len(km.bindings.get(name, []))) != POSITIONS:
+            raise ValueError(f"layer {name} has {count} keys in {KEYMAP}; it needs {POSITIONS}")
     if export["layer_names"] != km.names:
         changed.append(f"layers: {export['layer_names']} -> {km.names}")
         match_layers(km, export)

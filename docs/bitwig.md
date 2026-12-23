@@ -8,7 +8,7 @@ keyboard into Bitwig's computer-keyboard piano.
 | Enter `Bitwig` | Hold Magic, tap position 11 (left C5R2, beside Excel) |
 | Switch between `Bitwig` and `Bitwig_Keys` | Position 75 (right C2R6) |
 | Return to QWERTY | The two bottom-right corner keys together (78+79) |
-| Return to QWERTY by selector | Hold Magic, tap position 1. From `Bitwig_Keys`, use 75 or 78+79 instead so Caps Lock turns off |
+| Switch to another layer | Hold Magic, tap its selector. From `Bitwig_Keys` this also turns Caps Lock off |
 
 **Record has no key here.** Bitwig publishes no default shortcut for Record that could
 be confirmed, and neither does it for the metronome. Use the Commander (position 10) for
@@ -100,7 +100,8 @@ Position 78 is left empty and 79 is Magic, so the corner reset delays no Bitwig 
 ## `Bitwig_Keys`: play notes
 
 Bitwig plays notes from the computer keyboard only while **Caps Lock is on**. Position 75
-sends Caps Lock while switching layers, in both directions, and so does the corner reset.
+sends Caps Lock while switching layers, in both directions. The corner reset and the
+Magic key do the same, so every way out of this layer turns Caps Lock off.
 Shortcuts that share a letter with a note do not work while Caps Lock is on.
 
 The home row is the white keys and the row above is the black keys, from C to D#.
@@ -133,6 +134,7 @@ Ctrl or Shift.
 | 70 | Left T5 | X | Octave up |
 | 74 | Right T4 | Space | Play or stop |
 | 75 | Right C2R6 | Caps Lock, then to `Bitwig` | Back to the Bitwig layer |
+| 79 | Right C6R6 | Caps Lock, then to `Bitwig`, then hold `Magic` | Magic |
 
 If the lights disagree (this layer is on but Bitwig plays nothing, or QWERTY types in
 capitals), tap position 64 for Caps Lock alone, or press Caps Lock on QWERTY.
@@ -159,4 +161,5 @@ Nothing on these layers has been tried on hardware yet.
 - [ ] Position 75 twice: notes play on the way in, and Caps Lock is off on the way out.
 - [ ] Play C to D#, then change octave with both the Z/X keys and the left thumbs.
 - [ ] Press the corner keys from `Bitwig_Keys`: QWERTY types lowercase.
+- [ ] Hold Magic from `Bitwig_Keys` and pick QWERTY: it types lowercase.
 - [ ] Hold a three-note chord and listen for a missing note.

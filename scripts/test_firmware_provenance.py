@@ -40,6 +40,13 @@ class BundleTests(unittest.TestCase):
             checksum, filename = line.split()
             self.assertEqual(checksum, provenance.digest(self.bundle / filename))
 
+    def test_existing_checksums_are_checked_not_replaced(self):
+        provenance.verify(self.bundle)
+        provenance.verify(self.bundle)
+        (self.bundle / "SHA256SUMS").write_text("damaged", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "SHA256SUMS does not match"):
+            provenance.verify(self.bundle)
+
     def test_missing_half_or_metadata_is_fatal(self):
         for filename in ["glove80_rh-zmk.uf2", "provenance-glove80_lh.json"]:
             with self.subTest(filename=filename):
@@ -207,7 +214,7 @@ class SourceTests(unittest.TestCase):
         })
         self.assertEqual(workflow["concurrency"], {
             "group": "${{ github.workflow }}-${{ github.event_name }}-"
-                     "${{ github.event.pull_request.number || github.ref }}",
+                     "${{ github.event.pull_request.number || github.run_id }}",
             "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
         })
 

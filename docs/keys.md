@@ -4,6 +4,82 @@ Key tables marked in the source are checked against the keymap by CI, so a table
 drift from the firmware. Keys are named `C<column>R<row>`, with columns counted from the
 index finger outward.
 
+## Magic layer
+
+Hold either outer bottom corner (position 64 or 79). On the game and Bitwig layers, only 79
+works. Bluetooth clearing, restart and bootloader keys exist only here.
+
+<!-- key-table: Magic complete -->
+| Position | Key | Sends | Action |
+|---|---|---|---|
+| 1 | Left C5R1 | `to QWERTY` | Return to QWERTY |
+| 5 | Right C2R1 | `&bt BT_CLR` | Forget the current Bluetooth pairing |
+| 9 | Right C6R1 | `&bt BT_CLR_ALL` | Forget **every** Bluetooth pairing |
+| 10 | Left C6R2 | `to Excel` | Excel |
+| 11 | Left C5R2 | `to Bitwig` | Bitwig Studio |
+| 22 | Left C6R3 | `to Gaming` | Gaming (WoW) |
+| 23 | Left C5R3 | `to Maple` | Maple |
+| 26 | Left C2R3 | `&rgb_ug RGB_BRI` | Underglow brighter |
+| 27 | Left C1R3 | `&rgb_ug RGB_TOG` | Underglow on or off |
+| 34 | Left C6R4 | `&bootloader` | Bootloader, **left** half |
+| 35 | Left C5R4 | `&rgb_ug RGB_SPD` | Underglow effect speed |
+| 36 | Left C4R4 | `&rgb_ug RGB_SAD` | Underglow saturation |
+| 37 | Left C3R4 | `&rgb_ug RGB_HUD` | Underglow hue |
+| 38 | Left C2R4 | `&rgb_ug RGB_BRD` | Underglow dimmer |
+| 39 | Left C1R4 | `&rgb_ug RGB_EFF` | Next underglow effect |
+| 45 | Right C6R4 | `&bootloader` | Bootloader, **right** half |
+| 46 | Left C6R5 | `&sys_reset` | Restart the left half |
+| 52 | Left T1 | `&bt_2` | Bluetooth device 3 |
+| 53 | Left T2 | `&bt_3` | Bluetooth device 4 |
+| 54 | Left T3 | `to Factory` | MoErgo factory layout on or off |
+| 63 | Right C6R5 | `&sys_reset` | Restart the right half |
+| 65 | Left C5R6 | `&out OUT_TOG` | Switch between USB and Bluetooth |
+| 69 | Left T4 | `&bt_0` | Bluetooth device 1 |
+| 70 | Left T5 | `&bt_1` | Bluetooth device 2 |
+| 71 | Left T6 | `&out OUT_USB` | Use USB |
+| 78 | Right C5R6 | `&out OUT_TOG` | Switch between USB and Bluetooth |
+
+## Combos
+
+Press the keys together, within 50 ms. The left and right thumbs differ: T1+T5, T2+T5 and
+T3+T6 switch windows and tabs on the left but hold modifiers on the right.
+
+<!-- combo-table -->
+| Positions | Keys | Sends | Action | Works on |
+|---|---|---|---|---|
+| 53+54 | Left T2 + Left T3 | Win | One-shot Win | QWERTY |
+| 56+55 | Right T2 + Right T3 | Win | One-shot Win | QWERTY |
+| 52+53 | Left T1 + Left T2 | AltGr | One-shot AltGr | QWERTY |
+| 57+56 | Right T1 + Right T2 | AltGr | One-shot AltGr | QWERTY |
+| 53+70 | Left T2 + Left T5 | Alt+Tab | Hold to switch windows with Alt+Tab | QWERTY |
+| 56+73 | Right T2 + Right T5 | Win+Ctrl+Alt+Shift | Hold all four modifiers | QWERTY |
+| 54+71 | Left T3 + Left T6 | Win+Tab | Hold to switch with Win+Tab | QWERTY |
+| 55+72 | Right T3 + Right T6 | Ctrl+Shift | Hold for Ctrl and Shift | QWERTY |
+| 52+70 | Left T1 + Left T5 | Ctrl+Tab | Hold to switch tabs with Ctrl+Tab | QWERTY |
+| 57+73 | Right T1 + Right T5 | Ctrl+Alt+Shift | Hold three modifiers | QWERTY |
+| 52+69 | Left T1 + Left T4 | Shift | One-shot Shift; hold for a normal Shift | QWERTY |
+| 57+74 | Right T1 + Right T4 | Shift | One-shot Shift; hold for a normal Shift | QWERTY |
+| 69+70 | Left T4 + Left T5 | Caps Word | Capitals until the end of the word | QWERTY |
+| 74+73 | Right T4 + Right T5 | Caps Word | Capitals until the end of the word | QWERTY |
+| 52+69+70 | Left T1 + Left T4 + Left T5 | Caps Lock | Caps Lock | QWERTY |
+| 57+74+73 | Right T1 + Right T4 + Right T5 | Caps Lock | Caps Lock | QWERTY |
+| 70+71 | Left T5 + Left T6 | hold Typing | Hold for `Typing`: no home-row modifiers | QWERTY |
+| 73+72 | Right T5 + Right T6 | hold Typing | Hold for `Typing`: no home-row modifiers | QWERTY |
+| 58+75 | Right C1R5 + Right C2R6 | to Typing | Turn `Typing` on or off, after a 150 ms pause | QWERTY |
+| 34+38 | Left C6R4 + Left C2R4 | Shift+F | Capital F with one hand, after a 100 ms pause | QWERTY and thumb layers |
+| 34+37 | Left C6R4 + Left C3R4 | Ctrl+D | Ctrl+D with one hand, after a 100 ms pause | QWERTY and thumb layers |
+| 34+35 | Left C6R4 + Left C5R4 | Win+A | Win+A with one hand, after a 100 ms pause | QWERTY and thumb layers |
+| 34+36 | Left C6R4 + Left C4R4 | Alt+S | Alt+S with one hand, after a 100 ms pause | QWERTY and thumb layers |
+| 52+53+54 | Left T1 + Left T2 + Left T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
+| 57+56+55 | Right T1 + Right T2 + Right T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
+| 78+79 | Right C5R6 + Right C6R6 | to QWERTY | Back to QWERTY | Gaming, Maple and both Bitwig layers |
+
+**One-handed Shift+F, Ctrl+D, Win+A and Alt+S.** Holding F, D, A or S gives that key's own
+modifier, so the same hand cannot type the pair. Press `=` (position 34) together with the
+letter instead. These combos wait for a 100 ms pause in typing, so they never delay or
+interrupt fast typing. To change the pause, edit `COMBO_AFTER_TYPING_MS`. The other way is
+the mirrored key on the right hand: hold K (Ctrl) and press D.
+
 ## Terminal layer
 
 Hold the **right C2R6 key** (position 75). The **left hand** navigates T3 Code and the
@@ -39,7 +115,7 @@ re-map the key here. Positions 22, 34, 47 and 51 use T3 Code's own defaults.
 | 36 | Left C4R4 | Alt+H | Previous region |
 | 37 | Left C3R4 | Alt+J | Next region |
 | 38 | Left C2R4 | Alt+L | Next region |
-| 39 | Left C1R4 | Ctrl+Shift+K | Command palette |
+| 39 | Left C1R4 | Ctrl+Shift+S | Stop turn, same as position 31 |
 | 40 | Right C1R4 | Ctrl+Shift+[ | Back |
 | 41 | Right C2R4 | Ctrl+Shift+J | Show or hide the terminal |
 | 42 | Right C3R4 | Ctrl+Shift+B | Sidebar |
@@ -56,7 +132,7 @@ System-layer app keys are deferred.
 
 ### Thumb timing and Shift
 
-The former AI thumb uses a balanced hold-tap: a 200 ms hold selects Terminal;
+Position 75 uses a balanced hold-tap: a 200 ms hold selects Terminal;
 the tap sends sticky one-shot Right Shift (expires after 500 ms unused).
 The positional trigger list is the left hand plus the ten T3 Code positions
 (28-32, 40-44). With `hold-trigger-on-release`, a right-hand key outside that
@@ -70,9 +146,7 @@ For ordinary held Shift, use the dedicated left C6R5 key (position 46): tap for
 sticky one-shot Left Shift, hold at least 200 ms for traditional Left Shift.
 It has no layer action. For a one-shot Shift with no timing, chord T1+T4 on
 either hand (Esc + Backspace on the left, Enter + Space on the right) and then
-type the letter; holding the chord works as a normal Shift. Thumb combos follow
-sunaku's v52 development snapshot: CapsLock T1+T4+T5, Alt-Tab T2+T5, Ctrl-Tab
-T1+T5, CapsWord T4+T5. The f/j home-row Shifts are another option; their
+type the letter; holding the chord works as a normal Shift. [Combos](#combos) lists them all. The f/j home-row Shifts are another option; their
 200 ms timer and hold behavior are described in [home-row-shift.md](home-row-shift.md).
 
 These are expected outcomes from the configured behavior and pinned hold-tap
@@ -80,7 +154,7 @@ implementation; physical keyboard confirmation is still required. Start each
 isolated test on QWERTY with no modifiers held and at least 300 ms since the
 previous thumb press (except the rapid-repeat test).
 
-Use M, not N: position 75 pressed within 50 ms of N is the combo that toggles Typing.
+Use M, not N: after a pause, position 75 and N together toggle Typing.
 
 | Gesture | Expected outcome |
 |---|---|
@@ -103,7 +177,7 @@ defaults on startup, so a later default can take one of these chords back. Recor
 and T3 Code version during the hand test; a green firmware build does not verify host
 compatibility.
 
-### Captain hardware hand test
+### Hardware hand test
 
 - [ ] Tap: verify one-shot `M`, then lowercase `m`, and unused Shift expiry.
 - [ ] Fast same-hand chord: verify `M` with M released before 200 ms; also
@@ -116,7 +190,9 @@ compatibility.
       without a layer change; check f/j separately with [its own tests](home-row-shift.md).
 - [ ] Record the T3 Code version and confirm focus, selection/clipboard, composer
       readiness, modifier state, and representative actions against the chord contract.
-- [ ] Try positions 22, 34, 47, 50 and 51, which were remapped together.
+- [ ] Try positions 22, 34, 39, 47, 50 and 51, which were remapped together.
+- [ ] Combos: type `=d` quickly and expect both characters; pause, press both together,
+      and expect Ctrl+D. Roll N into position 75 while typing and expect no mode change.
 
 ## Base-layer first row (positions 0 to 4)
 

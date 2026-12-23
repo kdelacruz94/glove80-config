@@ -132,7 +132,10 @@ def verify(bundle):
         identities.append({field: data[field] for field in IDENTITY})
     if identities[0] != identities[1]:
         raise ValueError("halves disagree on source graph or build identity")
-    (bundle / "SHA256SUMS").write_text("".join(checksums), encoding="utf-8")
+    sums = bundle / "SHA256SUMS"
+    if sums.exists() and sums.read_text(encoding="utf-8") != "".join(checksums):
+        raise ValueError("SHA256SUMS does not match the provenance files")
+    sums.write_text("".join(checksums), encoding="utf-8")
     print("ok: both UF2s verified; source graph and build identities agree")
 
 

@@ -5,8 +5,9 @@ on:
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  # A superseded PR build is waste; a main build must finish and publish its release.
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  # A superseded PR build is waste. Each main build has its own group, because GitHub
+  # drops all but the newest waiting run in a group and every one must publish a release.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
