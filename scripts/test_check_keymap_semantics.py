@@ -70,6 +70,15 @@ class ModelTests(unittest.TestCase):
         self.assertNotIn("precedence:RightIndex<Mode", found)
         self.assertNotIn("magic-order:Mode", found)
 
+    def test_macro_layer_switch_is_followed(self):
+        km = semantics.Keymap(
+            "#define LAYER_Base 0\n#define LAYER_Notes 1\n"
+            "ZMK_MACRO(notes_on,\n  wait-ms = <15>;\n  bindings = <&macro_tap &kp CAPS &to LAYER_Notes>;\n)\n"
+            "ZMK_MACRO(plain,\n  bindings = <&macro_tap &kp A>;\n)\n"
+            "/* Automatically generated keymap */\n")
+        self.assertEqual(km.actions("&notes_on"), [("to", 1)])
+        self.assertEqual(km.actions("&plain"), [])
+
     def test_mod_morph_reaches_both_bindings(self):
         km = semantics.Keymap(
             "#define LAYER_Base 0\n#define LAYER_Over 1\n"
@@ -121,7 +130,7 @@ class RepoTests(unittest.TestCase):
 
     def test_layer_with_79_bindings_fails(self):
         def drop(root):
-            self.edit_export(root, lambda d: d["layers"][30].pop())
+            self.edit_export(root, lambda d: d["layers"][d["layer_names"].index("Terminal")].pop())
             self.edit(root, semantics.KEYMAP, "&kp F13  &none", "&kp F13")
         self.assertFails(self.check(drop), "bindings:json:Terminal")
 
@@ -142,22 +151,38 @@ class RepoTests(unittest.TestCase):
 
     def test_mode_dropped_from_reset_combos_fails(self):
         def drop(root):
-            # one group feeds both reset combos
-            self.edit_keymap(root, "LAYER_Gaming LAYER_Maple", "LAYER_Gaming")
+            self.edit_keymap(root, "LAYER_Gaming LAYER_Maple LAYER_Bitwig", "LAYER_Gaming LAYER_Bitwig")
         self.assertFails(self.check(drop), "reset-combo:Maple")
 
-    def test_game_layers_keep_corner_magic_and_free_thumbs(self):
+    def test_corner_magic_and_free_thumbs(self):
+        """Game and Bitwig layers keep Magic on 79 and reset only from the 78+79 corner."""
         text = (REPO / semantics.KEYMAP).read_text(encoding="utf-8")
         km = semantics.Keymap(text)
         positions = dict(re.findall(r"#define (POS_\w+) (\d+)", text))
-        combos = [({int(positions[k]) for k in keys.split()}, set(map(km.layer, km.expand(layers.split()))))
-                  for keys, layers in re.findall(
-                      r"key-positions = <([^>]*)>;\s*bindings = <&to 0>;\s*layers = <([^>]*)>", text)]
-        self.assertEqual(len(combos), 3)
-        for name in ("Gaming", "Maple"):
+        combos = [({int(positions[k]) for k in keys.split()}, binding,
+                   set(map(km.layer, km.expand(layers.split()))))
+                  for keys, binding, layers in re.findall(
+                      r"key-positions = <([^>]*)>;\s*bindings = <([^>]*)>;\s*layers = <([^>]*)>", text)]
+        resets = [(keys, layers) for keys, binding, layers in combos if ("to", 0) in km.actions(binding)]
+        self.assertEqual(len(resets), 4)
+        for name in ("Gaming", "Maple", "Bitwig", "Bitwig_Keys"):
             with self.subTest(layer=name):
+                layer = km.layers[name]
                 self.assertEqual([p for p, b in enumerate(km.bindings[name]) if b.startswith("&magic ")], [79])
-                self.assertEqual([keys for keys, layers in combos if km.layers[name] in layers], [{78, 79}])
+                self.assertEqual([keys for keys, layers in resets if layer in layers], [{78, 79}])
+                self.assertEqual([keys for keys, _, layers in combos if layer in layers and keys & {52, 53, 54, 55, 56, 57}], [])
+
+    def test_bitwig_keys_always_pairs_caps_lock_with_the_layer(self):
+        """Every way in or out through these keys toggles Caps Lock exactly once."""
+        text = (REPO / semantics.KEYMAP).read_text(encoding="utf-8")
+        km = semantics.Keymap(text)
+        for name, target in (("on", "Bitwig_Keys"), ("off", "Bitwig"), ("reset", "QWERTY")):
+            with self.subTest(macro=name):
+                steps = km.macros[f"bitwig_keys_{name}"]
+                self.assertEqual(steps, ["&macro_tap", "&kp CAPS", f"&to LAYER_{target}"])
+        entries = {(name, binding) for name, layer in km.bindings.items() for binding in layer
+                   if ("to", km.layers["Bitwig_Keys"]) in km.actions(binding)}
+        self.assertEqual(entries, {("Bitwig", "&bitwig_keys_on")})
 
     def test_typing_access_widened_to_a_base_fails(self):
         def widen(root):

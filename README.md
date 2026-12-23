@@ -11,27 +11,30 @@ firmware can carry things the Layout Editor cannot express.
 
 | | |
 |---|---|
-| Layers | 31 |
+| Layers | 29 |
 | Base | QWERTY (alternate alphabets, macOS, World, emoji all removed) |
 | Colors | Everforest Dark Hard palette; per-key RGB unsupported by current firmware |
 | Editor UUID | `15da8b74-bc9e-47fe-8334-34ea6d2318dc` |
 
-Layer families beyond stock Engrammer: an **Excel** family (Excel, Excel_WordPP,
-Excel_Code, Excel_TBD) for Office/dev contexts, and a **Gaming** family (Gaming/WoW,
-Maple, LoL, Gaming_TBD). Both are switched from the **Magic** layer with persistent
-`&to`, using the same mechanism Engrammer uses for base-alphabet switching.
+Layers beyond stock Engrammer: **Excel**, the games **Gaming** (WoW), **Maple** and
+**LoL**, and two for Bitwig Studio, **Bitwig** and **Bitwig_Keys**
+([docs/bitwig.md](docs/bitwig.md)). Hold **Magic** and tap a selector to switch:
 
-Only Excel, Gaming/WoW and Maple are selectable today. Excel_WordPP, Excel_Code,
-Excel_TBD, LoL and Gaming_TBD are still all-`&none` placeholders, so their Magic
-selectors are `&none` until each layer gets bindings; the layers stay in place so
-layer numbers do not shift. Restore the selector in the same change that fills the
-layer.
+| Position | Key | Selects |
+|---|---|---|
+| 1 | Left C5R1 | `QWERTY` |
+| 10 | Left C6R2 | `Excel` |
+| 11 | Left C5R2 | `Bitwig` |
+| 22 | Left C6R3 | `Gaming` |
+| 23 | Left C5R3 | `Maple` |
+
+LoL is still an empty placeholder with no selector. Add the selector at position 24 in
+the same change that gives it keys.
 
 **Emergency return to QWERTY:** press the three upper thumb keys of either hand
-together (T1+T2+T3) to run `&to 0`. This works on every layer except Gaming and
-Maple, where those thumbs are game keys and a combo would delay each press by up to
-50 ms. **On Gaming and Maple, press the two bottom-right corner keys together**
-(right C5R6+C6R6, positions 78+79: Magic and the key beside it).
+together (T1+T2+T3). On Gaming, Maple, Bitwig and Bitwig_Keys those thumbs are in use,
+and a combo would delay each press by up to 50 ms, so **press the two bottom-right corner
+keys together instead** (right C5R6+C6R6, positions 78+79: Magic and the key beside it).
 
 ### Layer precedence
 
@@ -41,11 +44,11 @@ ZMK resolves a key on the **highest-numbered active layer** whose binding is not
 1. **QWERTY and its helpers** (0-9). Typing and the home-row-mod layers serve
    QWERTY only. Over any other base a home-row hold still presses its modifier, but
    the base keeps its own keys (Maple's arrows stay arrows under a held J).
-2. **Persistent bases** (10-16), selected from Magic with `&to`. Each sits below
+2. **Persistent bases** (10-14), selected from Magic with `&to`. Each sits below
    every overlay it can hold.
-3. **Thumb overlays and toggled modes** (17-28), held or toggled on top of a base.
-4. **Magic** (29), above every mode it selects, so its selectors always resolve.
-5. **Terminal** (30), held from QWERTY only.
+3. **Thumb overlays and toggled modes** (15-26), held or toggled on top of a base.
+4. **Magic** (27), above every mode it selects, so its selectors always resolve.
+5. **Terminal** (28), held from QWERTY only.
 
 | Index | Layer | Role |
 |---|---|---|
@@ -62,24 +65,22 @@ ZMK resolves a key on the **highest-numbered active layer** whose binding is not
 | 10 | `Gaming` | base (WoW); Magic on position 79 |
 | 11 | `Maple` | base; Lower, System, Mouse and Symbol thumbs, Magic on 79 |
 | 12 | `LoL` | placeholder base |
-| 13 | `Gaming_TBD` | placeholder base |
-| 14 | `Excel_WordPP` | placeholder base |
-| 15 | `Excel_Code` | placeholder base |
-| 16 | `Excel_TBD` | placeholder base |
-| 17 | `Cursor` | thumb overlay |
-| 18 | `Number` | thumb overlay |
-| 19 | `Function` | thumb overlay |
-| 20 | `Symbol` | thumb overlay |
-| 21 | `Mouse` | thumb overlay |
-| 22 | `System` | thumb overlay |
-| 23 | `Excel` | thumb overlay and base; positions 46 and 68 toggle it off |
-| 24 | `Factory` | MoErgo factory layout, toggled from Magic |
-| 25 | `Lower` | thumb overlay; double tap locks it from Factory |
-| 26 | `Mouse_slow` | held from Mouse |
-| 27 | `Mouse_fast` | held from Mouse |
-| 28 | `Mouse_warp` | held from Mouse |
-| 29 | `Magic` | mode selector, held on 64/79 |
-| 30 | `Terminal` | held from QWERTY position 75 |
+| 13 | `Bitwig` | base; Bitwig Studio navigation, 75 opens `Bitwig_Keys` |
+| 14 | `Bitwig_Keys` | base; Bitwig note input with Caps Lock on, 75 returns to `Bitwig` |
+| 15 | `Cursor` | thumb overlay |
+| 16 | `Number` | thumb overlay |
+| 17 | `Function` | thumb overlay |
+| 18 | `Symbol` | thumb overlay |
+| 19 | `Mouse` | thumb overlay |
+| 20 | `System` | thumb overlay |
+| 21 | `Excel` | thumb overlay and base; positions 46 and 68 toggle it off |
+| 22 | `Factory` | MoErgo factory layout, toggled from Magic |
+| 23 | `Lower` | thumb overlay; double tap locks it from Factory |
+| 24 | `Mouse_slow` | held from Mouse |
+| 25 | `Mouse_fast` | held from Mouse |
+| 26 | `Mouse_warp` | held from Mouse |
+| 27 | `Magic` | mode selector, held on 64/79 |
+| 28 | `Terminal` | held from QWERTY position 75 |
 
 Excel's own keys cover both Magic positions, so from Excel switch modes in two
 steps: tap 46 or 68 to toggle Excel off, then hold Magic. Typing is restricted to
@@ -227,34 +228,51 @@ After flashing both matching UF2s on the Windows work desktop:
    quickly several times. Expect exactly those lowercase words, without
    missing f/j or stray capitals.
 
-### Terminal layer (layer 30, `Terminal`)
+### Terminal layer (layer 28, `Terminal`)
 
-Hold the **right C2R6 thumb** (position 75). The **left hand** sends shared
-navigation, and the **right hand** sends T3 Code agent controls. Tapping that key is
-still a one-shot Right Shift, and releasing returns to base.
+Hold the **right C2R6 key** (position 75). The **left hand** navigates T3 Code and the
+**right hand** sends its agent controls. Tapping that key is still a one-shot Right
+Shift, and releasing returns to base.
 
-The keys were laid out for both herdr-app and T3 Code. **herdr-app is retired**, so
-only the T3 Code half of each entry still acts, and the keys marked "herdr only"
-(22, 34, 47, 50, 51) do nothing until they are remapped. Every key is one held chord,
-with no prefix. The chord contract lives in `t3/keybindings.json` in the private
-`dotfiles` repo; change a chord there first, then re-map the key here.
+Every key is one held chord, with no prefix. The chord contract lives in
+`t3/keybindings.json` in the private `dotfiles` repo; change a chord there first, then
+re-map the key here. Positions 22, 34, 47 and 51 use T3 Code's own defaults.
 
-| Position | Key | Sends: herdr-app / T3 Code |
-|---|---|---|
-| 11-15 | Left 1-5 | tab 1-5 / thread 1-5 `ctrl+1`..`ctrl+5` |
-| 22, 34 | Left C6R3, C6R4 | previous / next agent `alt+up` `alt+down` (herdr only) |
-| 23 | Left Q | close tab / settle thread `ctrl+shift+w` |
-| 24, 26 | Left W, R | previous / next tab or thread `ctrl+pageup` `ctrl+pagedown` |
-| 27 | Left T | new tab / new thread `ctrl+shift+t` |
-| 25, 36-38 | Left E, S D F | focus up, left, down, right `alt+k` `alt+h` `alt+j` `alt+l` (T3: previous/next region) |
-| 35 | Left A | command palette `ctrl+shift+p` |
-| 39 | Left G | space/tab picker / T3 palette `ctrl+shift+k` |
-| 47 | Left Z | pane zoom `ctrl+shift+z` (herdr only) |
-| 48, 49 | Left X, C | split down / right `ctrl+shift+e` `ctrl+shift+o` (T3: terminal split, terminal focus only) |
-| 50, 51 | Left V, B | previous / next space `ctrl+shift+pageup/pagedown` (herdr only) |
-| 28-32 | Right Y U I O P | T3 model picker `ctrl+shift+m` · permissions mode `ctrl+shift+a` · effort `ctrl+shift+r` · stop turn `ctrl+shift+s` · diff panel `ctrl+shift+d` |
-| 40-44 | Right H J K L ; | T3 back `ctrl+shift+[` · terminal toggle `ctrl+shift+j` · sidebar (both apps) `ctrl+shift+b` · forward `ctrl+shift+]` · file picker `ctrl+shift+u` |
-| 4 | Left C2R1 | `F13` dictation, unchanged |
+| Position | Key | Sends | Action |
+|---|---|---|---|
+| 4 | Left C2R1 | F13 | Dictation, unchanged from the base layer |
+| 11 | Left C5R2 | Ctrl+1 | Thread 1 |
+| 12 | Left C4R2 | Ctrl+2 | Thread 2 |
+| 13 | Left C3R2 | Ctrl+3 | Thread 3 |
+| 14 | Left C2R2 | Ctrl+4 | Thread 4 |
+| 15 | Left C1R2 | Ctrl+5 | Thread 5 |
+| 22 | Left C6R3 | Ctrl+Alt+B | Show or hide the right panel |
+| 23 | Left C5R3 | Ctrl+Shift+W | Settle thread |
+| 24 | Left C4R3 | Ctrl+PageUp | Previous thread |
+| 25 | Left C3R3 | Alt+K | Previous region |
+| 26 | Left C2R3 | Ctrl+PageDown | Next thread |
+| 27 | Left C1R3 | Ctrl+Shift+T | New thread |
+| 28 | Right C1R3 | Ctrl+Shift+M | Model picker |
+| 29 | Right C2R3 | Ctrl+Shift+A | Permissions mode |
+| 30 | Right C3R3 | Ctrl+Shift+R | Effort |
+| 31 | Right C4R3 | Ctrl+Shift+S | Stop turn |
+| 32 | Right C5R3 | Ctrl+Shift+D | Diff panel |
+| 34 | Left C6R4 | Ctrl+Shift+F | Search the project |
+| 35 | Left C5R4 | Ctrl+Shift+P | Command palette |
+| 36 | Left C4R4 | Alt+H | Previous region |
+| 37 | Left C3R4 | Alt+J | Next region |
+| 38 | Left C2R4 | Alt+L | Next region |
+| 39 | Left C1R4 | Ctrl+Shift+K | Command palette |
+| 40 | Right C1R4 | Ctrl+Shift+[ | Back |
+| 41 | Right C2R4 | Ctrl+Shift+J | Show or hide the terminal |
+| 42 | Right C3R4 | Ctrl+Shift+B | Sidebar |
+| 43 | Right C4R4 | Ctrl+Shift+] | Forward |
+| 44 | Right C5R4 | Ctrl+Shift+U | File picker |
+| 47 | Left C5R5 | Ctrl+Alt+E | Maximize the right panel |
+| 48 | Left C4R5 | Ctrl+Shift+E | Split terminal down (terminal focus only) |
+| 49 | Left C3R5 | Ctrl+Shift+O | Split terminal right (terminal focus only) |
+| 50 | Left C2R5 | Ctrl+Shift+U | File picker, same as position 44 |
+| 51 | Left C1R5 | Ctrl+U | Usage (not from a focused terminal, where Ctrl+U clears the line) |
 
 The two app keys on the base layer send `F17` for T3 Brief and `F16` for Flow Launcher.
 System-layer app keys are deferred.
@@ -303,11 +321,10 @@ and focus the intended window. Release other modifiers and consume or let any st
 Shift expire first; extra modifiers can change the chords. Use a disposable tab and
 thread for checks, especially close/settle and stop.
 
-No minimum herdr-app or T3 Code version, host OS, or key-press-tested matrix is
-recorded here: the chords are unverified on real hardware. Both apps ship weekly, and
-T3 Code appends new defaults on startup, so a later default can take one of these
-chords back. Record the OS and both app versions during the hand test; a green
-firmware build does not verify host compatibility.
+The chords are unverified on real hardware. T3 Code ships weekly and appends new
+defaults on startup, so a later default can take one of these chords back. Record the OS
+and T3 Code version during the hand test; a green firmware build does not verify host
+compatibility.
 
 #### Captain hardware hand test
 
@@ -320,10 +337,9 @@ firmware build does not verify host compatibility.
       quick-tap window, then normal activation after waiting beyond it.
 - [ ] Dedicated left Shift: verify its sticky tap and traditional held Shift
       without a layer change; check f/j separately using the tests above.
-- [ ] Record host versions and confirm focus, selection/clipboard, composer
-      readiness, modifier state, and representative herdr-app and T3 Code
-      actions against the installed chord contract, including one T3-only key
-      pressed in herdr-app (expect nothing).
+- [ ] Record the T3 Code version and confirm focus, selection/clipboard, composer
+      readiness, modifier state, and representative actions against the chord contract.
+- [ ] Try positions 22, 34, 47, 50 and 51, which were remapped together.
 
 ### Base-layer first row (positions 0–4)
 
@@ -351,7 +367,7 @@ no hold-tap or timing. This key sits between T3 Brief and screenshot.
 `F13` is dictation, `F14` is mute, and `F15` toggles MoErgoLayerViz. No existing
 `F16` binding was found in the keymap, layout JSON, README key tables, or the
 repo's Windows/CachyOS host notes. Live OS bindings cannot be confirmed here:
-the host configurations are outside this repo. On CachyOS, `terminal-config`
+the host configurations are outside this repo. On CachyOS, `dotfiles`
 binds it to the Noctalia launcher; see
 [CachyOS: F13 to F17 need Linux key names](#cachyos-f13-to-f17-need-linux-key-names).
 
@@ -379,13 +395,13 @@ documents the legacy path until the remap is retired.
 | 7 | Right C4R1 | Win+Shift+F |
 | 8 | Right C5R1 | Win+Alt+] (`oem_6` on Windows) |
 | 9 | Right C6R1 | Win+Ctrl+Right |
-| 10 | Left C6R2 | command palette `ctrl+shift+p` in herdr-app and T3 Code (was the old Ctrl+B prefix) |
+| 10 | Left C6R2 | command palette `ctrl+shift+p` in T3 Code |
 
 Position 10 needs the Terminal layer's host contract (above); position 21 at the
 other edge is the picker `ctrl+shift+k`. Mute lives on the **Function** layer (position 45, `F14`) and still
 needs one — on Windows remap `F14` to `Volume Mute` with [PowerToys Keyboard
 Manager](https://learn.microsoft.com/en-us/windows/powertoys/keyboard-manager)
-(PowerToys must stay running). On CachyOS, `terminal-config` binds it to
+(PowerToys must stay running). On CachyOS, `dotfiles` binds it to
 Noctalia's output mute, under the Linux key name in the next section. These
 bindings belong in the host configs, outside this repo.
 
@@ -403,7 +419,7 @@ written as `"F13"` or `"F16"` never fires. Bind the keysym or the keycode instea
 | `F16` | 194 | `XF86Launch7` | Noctalia launcher (bound as `code:194`) |
 | `F17` | 195 | `XF86Launch8` | T3 Brief (bound as `code:195`) |
 
-The binds live in `terminal-config/cachyos/desktop/hypr/config/keybinds.lua`.
+The binds live in `dotfiles/cachyos/desktop/hypr/config/keybinds.lua`.
 Windows is unaffected: Handy, PowerToys, Flow Launcher and MoErgoLayerViz see the
 real F-keys there.
 

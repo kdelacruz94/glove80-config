@@ -74,24 +74,22 @@
 #define LAYER_Gaming 10
 #define LAYER_Maple 11
 #define LAYER_LoL 12
-#define LAYER_Gaming_TBD 13
-#define LAYER_Excel_WordPP 14
-#define LAYER_Excel_Code 15
-#define LAYER_Excel_TBD 16
-#define LAYER_Cursor 17
-#define LAYER_Number 18
-#define LAYER_Function 19
-#define LAYER_Symbol 20
-#define LAYER_Mouse 21
-#define LAYER_System 22
-#define LAYER_Excel 23
-#define LAYER_Factory 24
-#define LAYER_Lower 25
-#define LAYER_Mouse_slow 26
-#define LAYER_Mouse_fast 27
-#define LAYER_Mouse_warp 28
-#define LAYER_Magic 29
-#define LAYER_Terminal 30
+#define LAYER_Bitwig 13
+#define LAYER_Bitwig_Keys 14
+#define LAYER_Cursor 15
+#define LAYER_Number 16
+#define LAYER_Function 17
+#define LAYER_Symbol 18
+#define LAYER_Mouse 19
+#define LAYER_System 20
+#define LAYER_Excel 21
+#define LAYER_Factory 22
+#define LAYER_Lower 23
+#define LAYER_Mouse_slow 24
+#define LAYER_Mouse_fast 25
+#define LAYER_Mouse_warp 26
+#define LAYER_Magic 27
+#define LAYER_Terminal 28
 
 /* To deal with the situation where there is no Lower layer, to keep &lower happy */
 #ifndef LAYER_Lower
@@ -1053,15 +1051,14 @@ combos {
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy
   #define COMBO_LAYERS_THROUGH_LEFT_INDEX COMBO_LAYERS_THROUGH_LEFT_MIDDY LAYER_LeftIndex
   #define COMBO_LAYERS_TYPING_ACCESS LAYER_QWERTY LAYER_Typing
-  // Gaming and Maple play on the upper thumbs. A reset combo there would delay
-  // every press by COMBO_FIRING_DECAY, so they reset from the bottom-right corner.
-  #define COMBO_LAYERS_GAME_RESET LAYER_Gaming LAYER_Maple
+  // These layers use the upper thumbs. A reset combo there would delay every press
+  // by COMBO_FIRING_DECAY, so they reset from the bottom-right corner instead.
+  #define COMBO_LAYERS_CORNER_RESET LAYER_Gaming LAYER_Maple LAYER_Bitwig
   #define COMBO_LAYERS_BASE_RESET \
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy \
     LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy \
     LAYER_RightRingy LAYER_RightPinky \
-    LAYER_LoL LAYER_Gaming_TBD LAYER_Excel_WordPP LAYER_Excel_Code \
-    LAYER_Excel_TBD LAYER_Cursor LAYER_Number LAYER_Function \
+    LAYER_LoL LAYER_Cursor LAYER_Number LAYER_Function \
     LAYER_Symbol LAYER_Mouse LAYER_System LAYER_Excel \
     LAYER_Factory LAYER_Lower LAYER_Mouse_slow LAYER_Mouse_fast \
     LAYER_Mouse_warp LAYER_Magic LAYER_Terminal
@@ -1214,14 +1211,6 @@ combos {
   #endif
 
   // C1R5+C2R6
-  #ifdef LAYER_Gaming
-  combo_gaming_layer_toggle {
-    timeout-ms = <COMBO_FIRING_DECAY>;
-    key-positions = <POS_LH_C1R5 POS_LH_C2R6>;
-    bindings = <&tog LAYER_Gaming>;
-    layers = <LAYER_QWERTY LAYER_Gaming>;
-  };
-  #endif
   #ifdef LAYER_Typing
   combo_typing_layer_toggle {
     timeout-ms = <COMBO_FIRING_DECAY>;
@@ -1247,12 +1236,20 @@ combos {
     layers = <COMBO_LAYERS_BASE_RESET>;
   };
 
-  // C5R6+C6R6: Magic and the key beside it, on the game layers only
-  combo_game_layer_reset {
+  // C5R6+C6R6: Magic and the key beside it
+  combo_corner_reset {
     timeout-ms = <COMBO_FIRING_DECAY>;
     key-positions = <POS_RH_C5R6 POS_RH_C6R6>;
     bindings = <&to 0>;
-    layers = <COMBO_LAYERS_GAME_RESET>;
+    layers = <COMBO_LAYERS_CORNER_RESET>;
+  };
+
+  // Same corner, but also turns off the Caps Lock that Bitwig note input needs
+  combo_corner_reset_bitwig_keys {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    key-positions = <POS_RH_C5R6 POS_RH_C6R6>;
+    bindings = <&bitwig_keys_reset>;
+    layers = <LAYER_Bitwig_Keys>;
   };
 
 };
@@ -4040,14 +4037,12 @@ macros {
 //
 // Terminal layer
 //
-// Hold the right C2R6 thumb (position 75). The LEFT hand sends shared
-// navigation chords that herdr-app and T3 Code bind to the same concept (a
-// herdr tab is a T3 thread); the RIGHT hand sends T3 Code agent controls,
-// which herdr-app swallows. Tapping the thumb is still a one-shot Right Shift,
-// and releasing returns straight to the base layer.
+// Hold the right C2R6 key (position 75). The LEFT hand navigates T3 Code and
+// the RIGHT hand sends its agent controls. Tapping the key is still a one-shot
+// Right Shift, and releasing returns straight to the base layer.
 //
-// The chords are defined by terminal-config's herdr-app/keys.json and
-// t3/keybindings.json -- change a chord there first.
+// Most chords are defined by dotfiles t3/keybindings.json -- change one there
+// first. README's Terminal table marks the few that are T3 Code defaults.
 //
 // Position 75 was free: it held `&stumb LAYER_World RSFT` in stock Engrammer
 // and became a plain `&kp RSHFT` when the World layer was removed.
@@ -4088,113 +4083,133 @@ macros {
 
   macros {
     //
-    // Shared actions. Each macro is a one-tap wrapper for ONE held chord that
-    // herdr-app (terminal-config herdr-app/keys.json) and T3 Code
-    // (terminal-config t3/keybindings.json) both bind to the same concept, so
-    // a key does the matching thing in whichever app has focus. One tap per
+    // T3 Code actions. Each macro is a one-tap wrapper for ONE held chord bound
+    // in dotfiles t3/keybindings.json or by a T3 Code default. One tap per
     // press: holding never auto-repeats a close or a split.
     // No focus/composer/version detection: see README's macro prerequisites.
     //
-    ZMK_MACRO(term_tab_prev, // herdr tab.prev / T3 thread.previous
+    ZMK_MACRO(term_tab_prev, // thread.previous
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(PG_UP)>;
     )
 
-    ZMK_MACRO(term_tab_next, // herdr tab.next / T3 thread.next
+    ZMK_MACRO(term_tab_next, // thread.next
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(PG_DN)>;
     )
 
-    ZMK_MACRO(term_tab_new, // herdr tab.new / T3 chat.new
+    ZMK_MACRO(term_tab_new, // chat.new
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(T))>;
     )
 
-    ZMK_MACRO(term_tab_close, // herdr tab.close / T3 thread.settle
+    ZMK_MACRO(term_tab_close, // thread.settle
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(W))>;
     )
 
-    ZMK_MACRO(term_space_prev, // herdr space.prev
+    ZMK_MACRO(term_file_picker, // filePicker.toggle
       wait-ms = <15>;
       tap-ms = <15>;
-      bindings = <&macro_tap &kp LC(LS(PG_UP))>;
+      bindings = <&macro_tap &kp LC(LS(U))>;
     )
 
-    ZMK_MACRO(term_space_next, // herdr space.next
+    ZMK_MACRO(term_usage, // usage.open
       wait-ms = <15>;
       tap-ms = <15>;
-      bindings = <&macro_tap &kp LC(LS(PG_DN))>;
+      bindings = <&macro_tap &kp LC(U)>;
     )
 
-    ZMK_MACRO(term_split_right, // herdr pane.split:right / T3 terminal.split
+    ZMK_MACRO(term_split_right, // terminal.split
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(O))>;
     )
 
-    ZMK_MACRO(term_split_down, // herdr pane.split:down / T3 terminal.splitVertical
+    ZMK_MACRO(term_split_down, // terminal.splitVertical
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(E))>;
     )
 
-    ZMK_MACRO(term_zoom, // herdr pane.zoom
+    ZMK_MACRO(term_maximize_panel, // rightPanel.toggleMaximized
       wait-ms = <15>;
       tap-ms = <15>;
-      bindings = <&macro_tap &kp LC(LS(Z))>;
+      bindings = <&macro_tap &kp LC(LA(E))>;
     )
 
-    ZMK_MACRO(term_picker, // herdr mod.open:picker / T3 commandPalette.toggle
+    ZMK_MACRO(term_picker, // commandPalette.toggle
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(K))>;
     )
 
-    ZMK_MACRO(term_palette, // herdr app.palette / T3 commandPalette.toggle
+    ZMK_MACRO(term_palette, // commandPalette.toggle
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LC(LS(P))>;
     )
 
-    ZMK_MACRO(term_agent_prev, // herdr agent.prev
+    ZMK_MACRO(term_right_panel, // rightPanel.toggle
       wait-ms = <15>;
       tap-ms = <15>;
-      bindings = <&macro_tap &kp LA(UP)>;
+      bindings = <&macro_tap &kp LC(LA(B))>;
     )
 
-    ZMK_MACRO(term_agent_next, // herdr agent.next
+    ZMK_MACRO(term_project_search, // projectSearch.toggle
       wait-ms = <15>;
       tap-ms = <15>;
-      bindings = <&macro_tap &kp LA(DOWN)>;
+      bindings = <&macro_tap &kp LC(LS(F))>;
     )
 
-    ZMK_MACRO(term_focus_left, // herdr pane.go:left / T3 workspace.focusPrevious
+    ZMK_MACRO(term_focus_left, // workspace.focusPrevious
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LA(H)>;
     )
 
-    ZMK_MACRO(term_focus_down, // herdr pane.go:down / T3 workspace.focusNext
+    ZMK_MACRO(term_focus_down, // workspace.focusNext
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LA(J)>;
     )
 
-    ZMK_MACRO(term_focus_up, // herdr pane.go:up / T3 workspace.focusPrevious
+    ZMK_MACRO(term_focus_up, // workspace.focusPrevious
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LA(K)>;
     )
 
-    ZMK_MACRO(term_focus_right, // herdr pane.go:right / T3 workspace.focusNext
+    ZMK_MACRO(term_focus_right, // workspace.focusNext
       wait-ms = <15>;
       tap-ms = <15>;
       bindings = <&macro_tap &kp LA(L)>;
+    )
+
+    //
+    // Bitwig plays notes from the computer keyboard only while Caps Lock is on,
+    // so entering and leaving the Bitwig_Keys layer also toggles Caps Lock.
+    //
+    ZMK_MACRO(bitwig_keys_on,
+      wait-ms = <15>;
+      tap-ms = <30>;
+      bindings = <&macro_tap &kp CAPS &to LAYER_Bitwig_Keys>;
+    )
+
+    ZMK_MACRO(bitwig_keys_off,
+      wait-ms = <15>;
+      tap-ms = <30>;
+      bindings = <&macro_tap &kp CAPS &to LAYER_Bitwig>;
+    )
+
+    ZMK_MACRO(bitwig_keys_reset,
+      wait-ms = <15>;
+      tap-ms = <30>;
+      bindings = <&macro_tap &kp CAPS &to LAYER_QWERTY>;
     )
   };
 };
@@ -4512,47 +4527,25 @@ macros {
             >;
         };
 
-        layer_Gaming_TBD {
+        layer_Bitwig {
             bindings = <
-  &none   &none   &none   &none   &none                                                                   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none           &none   &none   &none   &none   &none   &none           &none   &none   &none   &none  &magic LAYER_Magic 0
+  &kp A               &kp L               &kp O               &kp LS(TAB)         &kp TAB                                                                                                                                                                             &none               &none               &none               &none               &none
+  &kp LC(RET)         &kp N1              &kp N2              &kp N3              &kp N4              &kp N5                                                                                                                                      &kp Z               &kp LC(MINUS)       &kp LC(EQUAL)       &kp LC(LS(MINUS))   &kp LC(LS(EQUAL))   &none
+  &kp LC(S)           &kp Q               &kp LC(L)           &kp LC(E)           &kp LC(R)           &kp LC(T)                                                                                                                                   &kp LA(LS(COMMA))   &kp HOME            &kp UP              &kp END             &kp LA(LS(DOT))     &none
+  &kp LC(Y)           &kp LA(I)           &kp LA(E)           &kp LA(D)           &kp LA(M)           &kp LA(B)                                                                                                                                   &kp F               &kp LEFT            &kp DOWN            &kp RIGHT           &kp RET             &kp ESC
+  &kp LSHFT           &kp LC(Z)           &kp LC(X)           &kp LC(C)           &kp LC(V)           &kp LC(B)           &kp LCTRL           &kp LALT            &kp LSHFT           &kp DEL             &none               &kp RET             &kp LA(COMMA)       &kp LA(DOT)         &kp COMMA           &kp DOT             &kp FSLH            &kp RSHFT
+  &kp LC(D)           &kp DEL             &kp LS(L)           &kp S               &kp K                                   &kp SPACE           &kp LA(P)           &kp LS(SPACE)       &none               &kp TAB             &kp SPACE                               &bitwig_keys_on     &kp LC(G)           &kp LC(LS(G))       &none               &magic LAYER_Magic 0
             >;
         };
 
-        layer_Excel_WordPP {
+        layer_Bitwig_Keys {
             bindings = <
-  &none   &none   &none   &none   &none                                                                   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none           &none   &none   &none   &none   &none   &none           &none   &none   &none   &none  &magic LAYER_Magic 0
-            >;
-        };
-
-        layer_Excel_Code {
-            bindings = <
-  &none   &none   &none   &none   &none                                                                   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none           &none   &none   &none   &none   &none   &none           &none   &none   &none   &none  &magic LAYER_Magic 0
-            >;
-        };
-
-        layer_Excel_TBD {
-            bindings = <
-  &none   &none   &none   &none   &none                                                                   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none                                                   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none   &none                 &none
-  &none   &none   &none   &none   &none           &none   &none   &none   &none   &none   &none           &none   &none   &none   &none  &magic LAYER_Magic 0
+  &none     &none     &none     &none     &none                                                                                     &none     &none     &none     &none     &none
+  &none     &none     &none     &none     &none     &none                                                                 &none     &none     &none     &none     &none     &none
+  &none     &none     &kp W     &kp E     &none     &kp T                                                                 &kp Y     &kp U     &none     &kp O     &kp P     &none
+  &none     &kp A     &kp S     &kp D     &kp F     &kp G                                                                 &kp H     &kp J     &kp K     &kp L     &none     &none
+  &none     &kp Z     &kp X     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none
+  &kp CAPS  &none     &none     &none     &none               &kp Z     &kp X     &none     &none     &none     &kp SPACE           &bitwig_keys_off &none    &none     &none     &magic LAYER_Magic 0
             >;
         };
 
@@ -4691,7 +4684,7 @@ macros {
         layer_Magic {
             bindings = <
        &bt BT_CLR        &to LAYER_QWERTY                 &none                 &none            &none                                                                                        &none   &none   &none         &none  &bt BT_CLR_ALL
-  &to LAYER_Excel  &none                   &none                  &none                         &trans           &trans                                                               &none   &none   &none   &none         &none           &none
+  &to LAYER_Excel  &to LAYER_Bitwig                   &none                  &none                         &trans           &trans                                                               &none   &none   &none   &none         &none           &none
  &to LAYER_Gaming         &to LAYER_Maple         &none          &none                 &rgb_ug RGB_BRI  &rgb_ug RGB_TOG                                                               &none   &none   &none   &none         &none           &none
       &bootloader         &rgb_ug RGB_SPD       &rgb_ug RGB_SAD       &rgb_ug RGB_HUD  &rgb_ug RGB_BRD  &rgb_ug RGB_EFF                                                               &none   &none   &none   &none         &none     &bootloader
        &sys_reset                   &none                 &none                 &none            &none            &none   &bt_2   &bt_3  &tog LAYER_Factory   &none   &none   &none   &none   &none   &none   &none         &none      &sys_reset
@@ -4703,9 +4696,9 @@ macros {
             bindings = <
                 &none  &none  &none  &none  &kp F13  &none  &none  &none  &none  &none
                 &none  &kp LC(N1)  &kp LC(N2)  &kp LC(N3)  &kp LC(N4)  &kp LC(N5)  &none  &none  &none  &none  &none  &none
-                &term_agent_prev  &term_tab_close  &term_tab_prev  &term_focus_up  &term_tab_next  &term_tab_new  &kp LC(LS(M))  &kp LC(LS(A))  &kp LC(LS(R))  &kp LC(LS(S))  &kp LC(LS(D))  &none
-                &term_agent_next  &term_palette  &term_focus_left  &term_focus_down  &term_focus_right  &term_picker  &kp LC(LS(LBKT))  &kp LC(LS(J))  &kp LC(LS(B))  &kp LC(LS(RBKT))  &kp LC(LS(U))  &none
-                &none  &term_zoom  &term_split_down  &term_split_right  &term_space_prev  &term_space_next  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none
+                &term_right_panel  &term_tab_close  &term_tab_prev  &term_focus_up  &term_tab_next  &term_tab_new  &kp LC(LS(M))  &kp LC(LS(A))  &kp LC(LS(R))  &kp LC(LS(S))  &kp LC(LS(D))  &none
+                &term_project_search  &term_palette  &term_focus_left  &term_focus_down  &term_focus_right  &term_picker  &kp LC(LS(LBKT))  &kp LC(LS(J))  &kp LC(LS(B))  &kp LC(LS(RBKT))  &kp LC(LS(U))  &none
+                &none  &term_maximize_panel  &term_split_down  &term_split_right  &term_file_picker  &term_usage  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none
                 &none  &none  &none  &none  &trans  &none  &none  &none  &none  &none  &none  &trans  &none  &none  &none  &none
             >;
         };
