@@ -18,7 +18,7 @@ makes the layout diffable and lets the firmware carry things the Layout Editor c
 ## Get firmware and flash it
 
 1. Open [Releases](https://github.com/kdelacruz94/glove80-config/releases) and pick the
-   newest. Every build of `main` is kept there, so older ones are your rollback.
+   highest `fw-` number. Every build of `main` is kept there, so older ones are your rollback.
 2. Download both `.uf2` files and `SHA256SUMS` into an empty folder, then check them.
    On Linux: `sha256sum -c --ignore-missing SHA256SUMS`. In Windows PowerShell:
 
@@ -79,15 +79,15 @@ python3 -m unittest discover -s scripts -p 'test_*.py'
 uvx ruff@0.14.10 check scripts
 ```
 
-None of them needs the network, and CI runs them all before building. The two firmware
+Only the last one downloads anything, and CI runs them all before building. The two firmware
 builds in CI are the real acceptance test: there is no local build. Nothing here tests
 the physical keyboard.
 
 `check_keymap_semantics.py` proves what compiling cannot: every layer has 80 keys, both
 files and the documented key tables agree, every mode has a way back to QWERTY and an
-emergency reset that can be pressed, no two combos fight over the same keys, risky
-keys stay on Magic, no layer is
-hidden behind the one that opens it, and Magic can be reached from every mode.
+emergency reset that can be pressed, no two combos fight over the same keys, risky keys
+stay on Magic, no layer is hidden behind the one that opens it, and Magic can be reached
+from every mode.
 
 ## Layers
 
@@ -105,8 +105,8 @@ Layers beyond stock Engrammer: **Excel**, the games **Gaming** (WoW), **Maple** 
 | 23 | Left C5R3 | to `Maple` |
 
 [The Magic layer](docs/keys.md#magic-layer) also holds Bluetooth, USB, restart and
-bootloader keys. LoL is still an empty placeholder with no selector. Add the selector at position 24 in
-the same change that gives it keys.
+bootloader keys. LoL is still an empty placeholder with no selector. Add the selector at
+position 24 in the same change that gives it keys.
 
 **Emergency return to QWERTY:** press the three upper thumb keys of either hand
 together (T1+T2+T3). On Gaming, Maple, Bitwig and Bitwig_Keys those thumbs are in use,

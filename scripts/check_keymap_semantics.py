@@ -148,6 +148,8 @@ def check_risky_keys(km):
 
 
 RESET_TIMEOUT = range(30, 101)  # ms: reachable by hand, but not by ordinary typing
+LETTER_PAUSE = range(50, 301)  # ms without typing before a combo on a letter key may fire
+LETTER = re.compile(r"&(kp [A-Z]|(Left|Right)(Pinky|Ringy|Middy|Index) \(.*\))$")
 
 
 def check_combos(km):
@@ -164,6 +166,11 @@ def check_combos(km):
                        f"{combo.timeout} ms is outside {RESET_TIMEOUT.start}-{RESET_TIMEOUT.stop - 1} ms")
             if "require-prior-idle-ms" in combo.properties:
                 yield f"reset-idle:{combo.name}", "an emergency reset must also work right after a key press"
+        elif combo.layers & {0} and None not in keys and any(LETTER.match(km.bindings[km.names[0]][p]) for p in keys
+                                                             if p < POSITIONS):
+            if km.number(combo.properties.get("require-prior-idle-ms", "0")) not in LETTER_PAUSE:
+                yield (f"letter-pause:{combo.name}", "a combo on a letter key needs require-prior-idle-ms of "
+                       f"{LETTER_PAUSE.start}-{LETTER_PAUSE.stop - 1}, or it delays typing and fires by accident")
         for other in seen:
             if set(other.positions) == set(keys) and other.layers & combo.layers:
                 shared = [km.names[i] for i in sorted((other.layers & combo.layers) - {None})]

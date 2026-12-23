@@ -1058,10 +1058,11 @@ combos {
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy
   #define COMBO_LAYERS_THROUGH_LEFT_INDEX COMBO_LAYERS_THROUGH_LEFT_MIDDY LAYER_LeftIndex
   #define COMBO_LAYERS_TYPING_ACCESS LAYER_QWERTY LAYER_Typing
+  // The other thumb layers put modifiers on these keys, so pressing two there
+  // must not become a chord.
   #define COMBO_LAYERS_ONE_HANDED \
     LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex \
-    LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky \
-    LAYER_Cursor LAYER_Number LAYER_Function LAYER_Excel
+    LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky
   // These layers use the upper thumbs. A reset combo there would delay every press
   // by COMBO_FIRING_DECAY, so they reset from the bottom-right corner instead.
   #define COMBO_LAYERS_CORNER_RESET LAYER_Gaming LAYER_Maple LAYER_Bitwig
@@ -4721,7 +4722,7 @@ macros {
  &to LAYER_Gaming         &to LAYER_Maple         &none          &none                 &rgb_ug RGB_BRI  &rgb_ug RGB_TOG                                                               &none   &none   &none   &none         &none           &none
       &bootloader         &rgb_ug RGB_SPD       &rgb_ug RGB_SAD       &rgb_ug RGB_HUD  &rgb_ug RGB_BRD  &rgb_ug RGB_EFF                                                               &none   &none   &none   &none         &none     &bootloader
        &sys_reset                   &none                 &none                 &none            &none            &none   &bt_2   &bt_3  &tog LAYER_Factory   &none   &none   &none   &none   &none   &none   &none         &none      &sys_reset
-            &none            &out OUT_TOG                 &none                 &none            &none                    &bt_0   &bt_1        &out OUT_USB   &none   &none   &none           &none   &none   &none  &out OUT_TOG           &none
+            &none            &out OUT_TOG                 &none                 &none            &none                    &bt_0   &bt_1        &out OUT_USB   &none   &none   &none           &none   &none   &none  &none                  &none
             >;
         };
 

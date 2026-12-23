@@ -6,8 +6,9 @@ index finger outward.
 
 ## Magic layer
 
-Hold either outer bottom corner (position 64 or 79). On the game and Bitwig layers, only 79
-works. Bluetooth clearing, restart and bootloader keys exist only here.
+Hold an outer bottom corner: position 64 or 79 on QWERTY, only 79 on Gaming, Maple, LoL,
+`Bitwig` and `Bitwig_Keys`, only 64 on Factory. Excel has no Magic key: tap 46 or 68 to
+leave Excel first. On `Bitwig_Keys`, tapping 79 also returns to `Bitwig`. Bluetooth clearing, restart and bootloader keys exist only here.
 
 <!-- key-table: Magic complete -->
 | Position | Key | Sends | Action |
@@ -37,7 +38,6 @@ works. Bluetooth clearing, restart and bootloader keys exist only here.
 | 69 | Left T4 | `&bt_0` | Bluetooth device 1 |
 | 70 | Left T5 | `&bt_1` | Bluetooth device 2 |
 | 71 | Left T6 | `&out OUT_USB` | Use USB |
-| 78 | Right C5R6 | `&out OUT_TOG` | Switch between USB and Bluetooth |
 
 ## Combos
 
@@ -47,37 +47,40 @@ T3+T6 switch windows and tabs on the left but hold modifiers on the right.
 <!-- combo-table -->
 | Positions | Keys | Sends | Action | Works on |
 |---|---|---|---|---|
-| 53+54 | Left T2 + Left T3 | Win | One-shot Win | QWERTY |
-| 56+55 | Right T2 + Right T3 | Win | One-shot Win | QWERTY |
-| 52+53 | Left T1 + Left T2 | AltGr | One-shot AltGr | QWERTY |
-| 57+56 | Right T1 + Right T2 | AltGr | One-shot AltGr | QWERTY |
-| 53+70 | Left T2 + Left T5 | Alt+Tab | Hold to switch windows with Alt+Tab | QWERTY |
+| 53+54 | Left T2 + Left T3 | `&sk _GLOBE` | One-shot Win | QWERTY |
+| 56+55 | Right T2 + Right T3 | `&sk _GLOBE` | One-shot Win | QWERTY |
+| 52+53 | Left T1 + Left T2 | `&sk RALT` | One-shot AltGr | QWERTY |
+| 57+56 | Right T1 + Right T2 | `&sk RALT` | One-shot AltGr | QWERTY |
+| 53+70 | Left T2 + Left T5 | `&mod_tab_chord _A_TAB LAYER_Cursor` | Hold to switch windows with Alt+Tab | QWERTY |
 | 56+73 | Right T2 + Right T5 | Win+Ctrl+Alt+Shift | Hold all four modifiers | QWERTY |
-| 54+71 | Left T3 + Left T6 | Win+Tab | Hold to switch with Win+Tab | QWERTY |
+| 54+71 | Left T3 + Left T6 | `&mod_tab_chord _G_TAB LAYER_Cursor` | Hold to switch with Win+Tab | QWERTY |
 | 55+72 | Right T3 + Right T6 | Ctrl+Shift | Hold for Ctrl and Shift | QWERTY |
-| 52+70 | Left T1 + Left T5 | Ctrl+Tab | Hold to switch tabs with Ctrl+Tab | QWERTY |
+| 52+70 | Left T1 + Left T5 | `&mod_tab_chord LCTL LAYER_Cursor` | Hold to switch tabs with Ctrl+Tab | QWERTY |
 | 57+73 | Right T1 + Right T5 | Ctrl+Alt+Shift | Hold three modifiers | QWERTY |
-| 52+69 | Left T1 + Left T4 | Shift | One-shot Shift; hold for a normal Shift | QWERTY |
-| 57+74 | Right T1 + Right T4 | Shift | One-shot Shift; hold for a normal Shift | QWERTY |
-| 69+70 | Left T4 + Left T5 | Caps Word | Capitals until the end of the word | QWERTY |
-| 74+73 | Right T4 + Right T5 | Caps Word | Capitals until the end of the word | QWERTY |
+| 52+69 | Left T1 + Left T4 | `&sticky_key_modtap LSFT LSFT` | One-shot Shift; hold for a normal Shift | QWERTY |
+| 57+74 | Right T1 + Right T4 | `&sticky_key_modtap RSFT RSFT` | One-shot Shift; hold for a normal Shift | QWERTY |
+| 69+70 | Left T4 + Left T5 | `&caps_word` | Capitals until the end of the word | QWERTY |
+| 74+73 | Right T4 + Right T5 | `&caps_word` | Capitals until the end of the word | QWERTY |
 | 52+69+70 | Left T1 + Left T4 + Left T5 | Caps Lock | Caps Lock | QWERTY |
 | 57+74+73 | Right T1 + Right T4 + Right T5 | Caps Lock | Caps Lock | QWERTY |
 | 70+71 | Left T5 + Left T6 | hold Typing | Hold for `Typing`: no home-row modifiers | QWERTY |
 | 73+72 | Right T5 + Right T6 | hold Typing | Hold for `Typing`: no home-row modifiers | QWERTY |
 | 58+75 | Right C1R5 + Right C2R6 | to Typing | Turn `Typing` on or off, after a 150 ms pause | QWERTY |
-| 34+38 | Left C6R4 + Left C2R4 | Shift+F | Capital F with one hand, after a 100 ms pause | QWERTY and thumb layers |
-| 34+37 | Left C6R4 + Left C3R4 | Ctrl+D | Ctrl+D with one hand, after a 100 ms pause | QWERTY and thumb layers |
-| 34+35 | Left C6R4 + Left C5R4 | Win+A | Win+A with one hand, after a 100 ms pause | QWERTY and thumb layers |
-| 34+36 | Left C6R4 + Left C4R4 | Alt+S | Alt+S with one hand, after a 100 ms pause | QWERTY and thumb layers |
+| 34+38 | Left C6R4 + Left C2R4 | Shift+F | Capital F with one hand, after a 100 ms pause | QWERTY |
+| 34+37 | Left C6R4 + Left C3R4 | Ctrl+D | Ctrl+D with one hand, after a 100 ms pause | QWERTY |
+| 34+35 | Left C6R4 + Left C5R4 | Win+A | Win+A with one hand, after a 100 ms pause | QWERTY |
+| 34+36 | Left C6R4 + Left C4R4 | Alt+S | Alt+S with one hand, after a 100 ms pause | QWERTY |
 | 52+53+54 | Left T1 + Left T2 + Left T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
 | 57+56+55 | Right T1 + Right T2 + Right T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
-| 78+79 | Right C5R6 + Right C6R6 | to QWERTY | Back to QWERTY | Gaming, Maple and both Bitwig layers |
+| 78+79 | Right C5R6 + Right C6R6 | to QWERTY | Back to QWERTY | Gaming, Maple, Bitwig |
+| 78+79 | Right C5R6 + Right C6R6 | Caps Lock, then to QWERTY | Back to QWERTY | Bitwig_Keys |
 
 **One-handed Shift+F, Ctrl+D, Win+A and Alt+S.** Holding F, D, A or S gives that key's own
 modifier, so the same hand cannot type the pair. Press `=` (position 34) together with the
-letter instead. These combos wait for a 100 ms pause in typing, so they never delay or
-interrupt fast typing. To change the pause, edit `COMBO_AFTER_TYPING_MS`. The other way is
+letter instead. They work only when the previous key was at least 100 ms earlier, so they
+stay out of the way during fast typing. After a pause, a single A, S, D or F can still take
+up to 50 ms to appear, while the keyboard waits to see whether `=` follows. To change the
+pause, edit `COMBO_AFTER_TYPING_MS`. The other way is
 the mirrored key on the right hand: hold K (Ctrl) and press D.
 
 ## Terminal layer
@@ -191,8 +194,8 @@ compatibility.
 - [ ] Record the T3 Code version and confirm focus, selection/clipboard, composer
       readiness, modifier state, and representative actions against the chord contract.
 - [ ] Try positions 22, 34, 39, 47, 50 and 51, which were remapped together.
-- [ ] Combos: type `=d` quickly and expect both characters; pause, press both together,
-      and expect Ctrl+D. Roll N into position 75 while typing and expect no mode change.
+- [ ] Combos: type `x=d` quickly and expect all three characters; pause, press `=` and D
+      together, and expect Ctrl+D. Roll N into position 75 while typing and expect no mode change.
 
 ## Base-layer first row (positions 0 to 4)
 

@@ -241,8 +241,16 @@ class RepoTests(unittest.TestCase):
         "bootloader on a combo": (
             "risky-key:win_a", "bindings = <&kp LG(A)>;", "bindings = <&bootloader>;"),
         "combo missing from the docs": (
-            "combo-table", "key-positions = <POS_LH_C6R4 POS_LH_C5R4>;",
+            "combo-table:34+39", "key-positions = <POS_LH_C6R4 POS_LH_C5R4>;",
             "key-positions = <POS_LH_C6R4 POS_LH_C1R4>;"),
+        "typing toggle now toggles another layer": (
+            "combo-table:58+75", "bindings = <&tog LAYER_Typing>;", "bindings = <&tog LAYER_Mouse>;"),
+        "one-shot key changed": (
+            "combo-table:52+53", "bindings = <&sk RALT>;", "bindings = <&sk LALT>;"),
+        "pause removed from a letter combo": (
+            "letter-pause:typing_layer_toggle", "    require-prior-idle-ms = <150>;\n", ""),
+        "pause set to nothing": (
+            "letter-pause:ctrl_d", "#define COMBO_AFTER_TYPING_MS 100", "#define COMBO_AFTER_TYPING_MS 0"),
         "two combos on the same keys": (
             "combo-clash:sticky_base_layer_reset_right", "key-positions = <POS_RH_C1R5 POS_RH_C2R6>;",
             "key-positions = <POS_RH_T1 POS_RH_T2 POS_RH_T3>;"),
@@ -314,7 +322,7 @@ class RepoTests(unittest.TestCase):
             "key-table:docs/keys.md": ("docs/keys.md", "complete labels -->\n", "complete labels -->\n\n"),
             "doc-layers": ("README.md", "| Layers | 29 |", "| Layers | 31 |"),
             "doc-pin:zmk": ("docs/firmware.md", "`ce69e85f", "`de69e85f"),
-            "combo-table:ctrl_d": ("docs/keys.md", "| Ctrl+D | Ctrl+D with", "| Ctrl+E | Ctrl+D with"),
+            "combo-table:34+37": ("docs/keys.md", "| Ctrl+D | Ctrl+D with", "| Ctrl+E | Ctrl+D with"),
         }
         for finding, (path, old, new) in cases.items():
             with self.subTest(finding):

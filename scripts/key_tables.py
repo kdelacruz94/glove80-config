@@ -5,7 +5,8 @@ layer in columns `Position | Key | Sends | ...`. Position, key name and chord mu
 the keymap. `complete` also requires a row for every working key on that layer, and
 `labels` requires the visualizer description in the export to be `Action (Sends)`.
 
-The table after `<!-- combo-table -->` lists every combo as `Positions | Keys | Sends | ...`.
+The table after `<!-- combo-table -->` lists every combo as `Positions | Keys | Sends | ...`,
+showing the ZMK binding where there is no plain key name.
 """
 import re
 
@@ -62,24 +63,14 @@ def cells(row):
 
 
 def check_combos(km, path, rows):
-    listed = {}
-    for row in rows.splitlines():
-        positions, keys, sent = cells(row)[:3]
-        listed[frozenset(map(int, positions.split("+")))] = (keys, sent)
-    actual = {}
-    for combo in km.combos:
-        actual.setdefault(frozenset(combo.positions), []).append(combo)
-    if listed.keys() != actual.keys():
-        differ = sorted("+".join(map(str, sorted(keys))) for keys in listed.keys() ^ actual.keys())
-        yield "combo-table", f"{path} and the keymap disagree about combos on {differ}"
-    for keys, combos in actual.items():
-        if keys not in listed:
-            continue
-        names, sent = listed[keys]
-        if set(names.split(" + ")) != {key_name(km, p) for p in keys}:
-            yield f"combo-table:{combos[0].name}", f"{path} names the wrong keys: {names}"
-        if combos[0].binding.startswith("&kp ") and sent != sends(km, combos[0].binding):
-            yield f"combo-table:{combos[0].name}", f"{path} says {sent}, the keymap sends {combos[0].binding}"
+    """One row per combo, with its positions, key names and what it sends."""
+    listed = [tuple(cells(row)[:3]) for row in rows.splitlines()]
+    actual = [("+".join(map(str, combo.positions)), " + ".join(str(key_name(km, p)) for p in combo.positions),
+               sends(km, combo.binding)) for combo in km.combos]
+    for row in sorted(set(listed) - set(actual)):
+        yield f"combo-table:{row[0]}", f"{path} lists {row}, which the keymap does not have"
+    for row in sorted(set(actual) - set(listed)):
+        yield f"combo-table:{row[0]}", f"{path} is missing {row}"
 
 
 def check(km, export, docs):
