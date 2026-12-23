@@ -273,7 +273,7 @@
         "decoration": {
           "icon": "fa-terminal",
           "background": "#83c092ff",
-          "description": "Command palette in herdr-app and T3 Code (Ctrl+Shift+P). Replaced the old Ctrl+B prefix."
+          "description": "T3 Code command palette (Ctrl+Shift+P)."
         }
       },
       {
@@ -366,7 +366,7 @@
         "decoration": {
           "icon": "fa-th-large",
           "background": "#83c092ff",
-          "description": "herdr-app space/tab picker; T3 Code palette (Ctrl+Shift+K)."
+          "description": "T3 Code palette (Ctrl+Shift+K)."
         }
       },
       {
@@ -930,7 +930,7 @@
         "decoration": {
           "icon": "fa-terminal",
           "background": "#7fbbb3ff",
-          "description": "Hold 200 ms for Terminal (herdr left, emulator chords right); other right-hand keys may be suppressed. Tap for sticky one-shot Right Shift. Same-hand keys outside the emulator set force Shift only if released before 200 ms. Repeat press within 300 ms forces tap. For ordinary held Shift use left C6R5 (position 46). See README for macro focus, composer, and host-version prerequisites and hardware checks."
+          "description": "Hold 200 ms for the Terminal layer; tap for a one-shot Right Shift. Timing details are in the README."
         }
       },
       {
@@ -9528,7 +9528,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "C# (W)"
+          "description": "C# (W)",
+          "label": "C#"
         }
       },
       {
@@ -9540,7 +9541,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "D# (E)"
+          "description": "D# (E)",
+          "label": "D#"
         }
       },
       {
@@ -9555,7 +9557,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "F# (T)"
+          "description": "F# (T)",
+          "label": "F#"
         }
       },
       {
@@ -9567,7 +9570,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "G# (Y)"
+          "description": "G# (Y)",
+          "label": "G#"
         }
       },
       {
@@ -9579,7 +9583,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "A# (U)"
+          "description": "A# (U)",
+          "label": "A#"
         }
       },
       {
@@ -9594,7 +9599,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "C# (next octave) (O)"
+          "description": "C# (next octave) (O)",
+          "label": "C#"
         }
       },
       {
@@ -9606,7 +9612,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "D# (next octave) (P)"
+          "description": "D# (next octave) (P)",
+          "label": "D#"
         }
       },
       {
@@ -9624,7 +9631,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "C (A)"
+          "description": "C (A)",
+          "label": "C"
         }
       },
       {
@@ -9636,7 +9644,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "D (S)"
+          "description": "D (S)",
+          "label": "D"
         }
       },
       {
@@ -9648,7 +9657,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "E (D)"
+          "description": "E (D)",
+          "label": "E"
         }
       },
       {
@@ -9660,7 +9670,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "F (F)"
+          "description": "F (F)",
+          "label": "F"
         }
       },
       {
@@ -9672,7 +9683,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "G (G)"
+          "description": "G (G)",
+          "label": "G"
         }
       },
       {
@@ -9684,7 +9696,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "A (H)"
+          "description": "A (H)",
+          "label": "A"
         }
       },
       {
@@ -9696,7 +9709,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "B (J)"
+          "description": "B (J)",
+          "label": "B"
         }
       },
       {
@@ -9708,7 +9722,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "C (next octave) (K)"
+          "description": "C (next octave) (K)",
+          "label": "C"
         }
       },
       {
@@ -9720,7 +9735,8 @@
         ],
         "decoration": {
           "background": "#7fbbb3ff",
-          "description": "D (next octave) (L)"
+          "description": "D (next octave) (L)",
+          "label": "D"
         }
       },
       {
