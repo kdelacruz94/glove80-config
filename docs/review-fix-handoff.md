@@ -1,5 +1,8 @@
 # Handoff: Glove80 config fixes
 
+**Status: finished.** Kept as history. Its layer numbers and line references describe the old
+commit below, not the current keymap.
+
 **Repository:** `glove80-config` (paths relative to the checkout root)
 
 **Reviewed commit:** `8f4979f`

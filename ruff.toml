@@ -1,0 +1,7 @@
+target-version = "py310"
+line-length = 120
+
+[lint]
+select = ["E", "F", "W", "B", "UP", "PLW1514"]
+preview = true
+explicit-preview-rules = true

@@ -5,8 +5,10 @@ on:
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  # A superseded PR build is waste. Each main build has its own group, because GitHub
+  # drops all but the newest waiting run in a group and every one must publish a release.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 
@@ -20,12 +22,13 @@ env:
 jobs:
   matrix:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     container:
       image: zmkfirmware/zmk-build-arm@sha256:edb1c953438c6f720ddb79c3762f3972013b7fbbaf4fff3592fc869983e7afc5
     outputs:
       build_matrix: ${{ steps.matrix.outputs.build_matrix }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, baseline
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: matrix
         run: |
           python3 - <<'PY' >> "$GITHUB_OUTPUT"
@@ -35,6 +38,7 @@ jobs:
 
   build:
     runs-on: ubuntu-22.04
+    timeout-minutes: 45
     container:
       image: zmkfirmware/zmk-build-arm@sha256:edb1c953438c6f720ddb79c3762f3972013b7fbbaf4fff3592fc869983e7afc5
     # Semantic and export checks gate the firmware build.
@@ -47,7 +51,7 @@ jobs:
       # An exported empty SHIELD is an invalid Zephyr input on the right half.
       BUILD_SHIELD: ${{ matrix.shield }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, baseline
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Prepare isolated west workspace
         run: |
           base_dir="$(mktemp -d)"
@@ -62,6 +66,8 @@ jobs:
       - name: Verify complete source pins
         working-directory: ${{ env.base_dir }}
         run: python3 "$GITHUB_WORKSPACE/scripts/firmware_provenance.py" sources "$build_dir"
+      - name: Compare the replayed hold-tap source with this checkout
+        run: cmp "$base_dir/zmk/app/src/behaviors/behavior_hold_tap.c" scripts/fixtures/behavior_hold_tap.c
       - name: West Zephyr export
         working-directory: ${{ env.base_dir }}
         run: west zephyr-export
@@ -79,7 +85,7 @@ jobs:
         run: python3 "$GITHUB_WORKSPACE/scripts/check_rgb_build.py" zmk/app "$build_dir"
       - name: Package UF2 and provenance
         run: python3 scripts/firmware_provenance.py record "$build_dir"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, baseline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: artifact-${{ matrix.board }}
           path: ${{ env.build_dir }}/artifacts
@@ -87,27 +93,56 @@ jobs:
 
   bundle:
     runs-on: ubuntu-22.04
+    timeout-minutes: 10
     needs: build
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, baseline
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: artifact-*
           path: firmware
           merge-multiple: true
       - name: Verify both halves and their source identity
         run: python3 scripts/firmware_provenance.py verify firmware
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4, baseline
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: firmware
           path: firmware
           if-no-files-found: error
 
+  # Keeps each main build for good: workflow artifacts expire after 90 days.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    needs: bundle
+    permissions:
+      contents: write # create the release; every other job stays read-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: firmware
+          path: firmware
+      - name: Publish firmware release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: fw-${{ github.run_number }}
+        run: scripts/publish_release.sh firmware "$TAG" "$GITHUB_SHA"
+
   layout-json:
     runs-on: ubuntu-22.04
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4, baseline
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: python3 scripts/check_layout_json.py
       - run: python3 scripts/check_keymap_semantics.py
       - run: python3 scripts/check_home_row_shift.py
-      - run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Lint
+        run: |
+          pipx run --spec ruff==0.14.10 ruff check scripts
+          shellcheck scripts/*.sh
+      - name: Unit tests
+        run: |
+          python3 -c 'import yaml' # three workflow tests would skip without it
+          python3 -m unittest discover -s scripts -p 'test_*.py'

@@ -100,7 +100,7 @@
 //////////////////////////////////////////////////////////////////////////////
 //
 // Everforest per-key RGB indicators are unsupported by the pinned firmware.
-// Firmware/flag changes require a captain decision; see README section
+// Firmware/flag changes require a captain decision; see docs/firmware.md,
 // "Everforest RGB firmware decision". Preserve the block for an approved port.
 //
 // - https://github.com/moergo-sc/zmk/pull/36
@@ -624,7 +624,7 @@
   #undef WRP
   #undef SLO
 #else
-  #warning "Everforest per-key RGB omitted: firmware lacks rgb_colors.h; see README Everforest RGB firmware decision."
+  #warning "Everforest per-key RGB omitted: firmware lacks rgb_colors.h; see docs/firmware.md."
 #endif
 
 
@@ -1034,6 +1034,13 @@ combos {
   #endif
 
   //
+  // COMBO_AFTER_TYPING_MS keeps a combo on letter keys out of the way while
+  // typing: it only fires when no key was pressed in the last milliseconds.
+  // Never set it on an emergency reset, which must work at any time.
+  //
+  #define COMBO_AFTER_TYPING_MS 100
+
+  //
   // SHIFT_FIRING_DECAY defines how much time you have left (milliseconds)
   // after pressing the first key in the one-shot sticky shift ZMK combo
   // (on index finger home + thumb cluster T1) to finish the whole chord.
@@ -1051,6 +1058,11 @@ combos {
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy
   #define COMBO_LAYERS_THROUGH_LEFT_INDEX COMBO_LAYERS_THROUGH_LEFT_MIDDY LAYER_LeftIndex
   #define COMBO_LAYERS_TYPING_ACCESS LAYER_QWERTY LAYER_Typing
+  // The other thumb layers put modifiers on these keys, so pressing two there
+  // must not become a chord.
+  #define COMBO_LAYERS_ONE_HANDED \
+    LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex \
+    LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky
   // These layers use the upper thumbs. A reset combo there would delay every press
   // by COMBO_FIRING_DECAY, so they reset from the bottom-right corner instead.
   #define COMBO_LAYERS_CORNER_RESET LAYER_Gaming LAYER_Maple LAYER_Bitwig
@@ -1215,10 +1227,45 @@ combos {
   combo_typing_layer_toggle {
     timeout-ms = <COMBO_FIRING_DECAY>;
     key-positions = <POS_RH_C1R5 POS_RH_C2R6>;
+    require-prior-idle-ms = <150>;
     bindings = <&tog LAYER_Typing>;
     layers = <LAYER_QWERTY LAYER_Typing>;
   };
   #endif
+
+  // One-handed home-row chords. Holding F, D, A or S gives its own modifier, so
+  // the same hand cannot type Shift+F or Ctrl+D; = plus the letter sends it.
+  combo_shift_f {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    require-prior-idle-ms = <COMBO_AFTER_TYPING_MS>;
+    key-positions = <POS_LH_C6R4 POS_LH_C2R4>;
+    bindings = <&kp LS(F)>;
+    layers = <COMBO_LAYERS_ONE_HANDED>;
+  };
+
+  combo_ctrl_d {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    require-prior-idle-ms = <COMBO_AFTER_TYPING_MS>;
+    key-positions = <POS_LH_C6R4 POS_LH_C3R4>;
+    bindings = <&kp LC(D)>;
+    layers = <COMBO_LAYERS_ONE_HANDED>;
+  };
+
+  combo_win_a {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    require-prior-idle-ms = <COMBO_AFTER_TYPING_MS>;
+    key-positions = <POS_LH_C6R4 POS_LH_C5R4>;
+    bindings = <&kp LG(A)>;
+    layers = <COMBO_LAYERS_ONE_HANDED>;
+  };
+
+  combo_alt_s {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    require-prior-idle-ms = <COMBO_AFTER_TYPING_MS>;
+    key-positions = <POS_LH_C6R4 POS_LH_C4R4>;
+    bindings = <&kp LA(S)>;
+    layers = <COMBO_LAYERS_ONE_HANDED>;
+  };
 
   // T1+T2+T3
 
@@ -4042,7 +4089,7 @@ macros {
 // Right Shift, and releasing returns straight to the base layer.
 //
 // Most chords are defined by dotfiles t3/keybindings.json -- change one there
-// first. README's Terminal table marks the few that are T3 Code defaults.
+// first. docs/keys.md lists every chord.
 //
 // Position 75 was free: it held `&stumb LAYER_World RSFT` in stock Engrammer
 // and became a plain `&kp RSHFT` when the World layer was removed.
@@ -4057,7 +4104,7 @@ macros {
 // held across that timer, activates Terminal; its &none keys swallow presses.
 // A repeat press within 300 ms of the previous press forces the tap action.
 // For ordinary held Shift use the dedicated left C6R5 key (position 46).
-// README's Terminal section lists expected gestures and hardware hand tests.
+// docs/keys.md lists expected gestures and hardware hand tests.
 //
 #define TERM_RIGHT_HAND_KEYS 28 29 30 31 32 40 41 42 43 44
 
@@ -4086,7 +4133,7 @@ macros {
     // T3 Code actions. Each macro is a one-tap wrapper for ONE held chord bound
     // in dotfiles t3/keybindings.json or by a T3 Code default. One tap per
     // press: holding never auto-repeats a close or a split.
-    // No focus/composer/version detection: see README's macro prerequisites.
+    // No focus/composer/version detection: see docs/keys.md, macro prerequisites.
     //
     ZMK_MACRO(term_tab_prev, // thread.previous
       wait-ms = <15>;
@@ -4204,6 +4251,17 @@ macros {
       wait-ms = <15>;
       tap-ms = <30>;
       bindings = <&macro_tap &kp CAPS &to LAYER_Bitwig>;
+    )
+
+    // Magic held from Bitwig_Keys: leave it first, so no Magic selector can
+    // strand Caps Lock on.
+    ZMK_MACRO(bitwig_keys_magic,
+      wait-ms = <15>;
+      tap-ms = <30>;
+      bindings = <&macro_tap &kp CAPS &to LAYER_Bitwig>
+               , <&macro_press &mo LAYER_Magic>
+               , <&macro_pause_for_release>
+               , <&macro_release &mo LAYER_Magic>;
     )
 
     ZMK_MACRO(bitwig_keys_reset,
@@ -4351,30 +4409,6 @@ macros {
 / {
     combos {
         compatible = "zmk,combos";
-
-        combo_Shift_F {
-            key-positions = <POS_LH_C6R4 POS_LH_C2R4>;
-            bindings = <&kp LS(F)>;
-            layers = <LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky LAYER_Cursor LAYER_Number LAYER_Function LAYER_Excel>;
-        };
-
-        combo_ctrl_d {
-            key-positions = <POS_LH_C6R4 POS_LH_C3R4>;
-            bindings = <&kp LC(D)>;
-            layers = <LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky LAYER_Cursor LAYER_Number LAYER_Function LAYER_Excel>;
-        };
-
-        combo_win_a {
-            key-positions = <POS_LH_C6R4 POS_LH_C5R4>;
-            bindings = <&kp LG(A)>;
-            layers = <LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky LAYER_Cursor LAYER_Number LAYER_Function LAYER_Excel>;
-        };
-
-        combo_alt_s {
-            key-positions = <POS_LH_C6R4 POS_LH_C4R4>;
-            bindings = <&kp LA(S)>;
-            layers = <LAYER_QWERTY LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy LAYER_RightRingy LAYER_RightPinky LAYER_Cursor LAYER_Number LAYER_Function LAYER_Excel>;
-        };
     };
 };
 
@@ -4545,7 +4579,7 @@ macros {
   &none     &none     &kp W     &kp E     &none     &kp T                                                                 &kp Y     &kp U     &none     &kp O     &kp P     &none
   &none     &kp A     &kp S     &kp D     &kp F     &kp G                                                                 &kp H     &kp J     &kp K     &kp L     &none     &none
   &none     &kp Z     &kp X     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none     &none
-  &kp CAPS  &none     &none     &none     &none               &kp Z     &kp X     &none     &none     &none     &kp SPACE           &bitwig_keys_off &none    &none     &none     &magic LAYER_Magic 0
+  &kp CAPS  &none     &none     &none     &none               &kp Z     &kp X     &none     &none     &none     &kp SPACE           &bitwig_keys_off &none    &none     &none     &bitwig_keys_magic
             >;
         };
 
@@ -4683,12 +4717,12 @@ macros {
 
         layer_Magic {
             bindings = <
-       &bt BT_CLR        &to LAYER_QWERTY                 &none                 &none            &none                                                                                        &none   &none   &none         &none  &bt BT_CLR_ALL
+            &none        &to LAYER_QWERTY                 &none                 &none            &none                                                                                        &bt BT_CLR   &none   &none         &none  &bt BT_CLR_ALL
   &to LAYER_Excel  &to LAYER_Bitwig                   &none                  &none                         &trans           &trans                                                               &none   &none   &none   &none         &none           &none
  &to LAYER_Gaming         &to LAYER_Maple         &none          &none                 &rgb_ug RGB_BRI  &rgb_ug RGB_TOG                                                               &none   &none   &none   &none         &none           &none
       &bootloader         &rgb_ug RGB_SPD       &rgb_ug RGB_SAD       &rgb_ug RGB_HUD  &rgb_ug RGB_BRD  &rgb_ug RGB_EFF                                                               &none   &none   &none   &none         &none     &bootloader
        &sys_reset                   &none                 &none                 &none            &none            &none   &bt_2   &bt_3  &tog LAYER_Factory   &none   &none   &none   &none   &none   &none   &none         &none      &sys_reset
-            &none            &out OUT_TOG                 &none                 &none            &none                    &bt_0   &bt_1        &out OUT_USB   &none   &none   &none           &none   &none   &none  &out OUT_TOG           &none
+            &none            &out OUT_TOG                 &none                 &none            &none                    &bt_0   &bt_1        &out OUT_USB   &none   &none   &none           &none   &none   &none  &none                  &none
             >;
         };
 
@@ -4697,7 +4731,7 @@ macros {
                 &none  &none  &none  &none  &kp F13  &none  &none  &none  &none  &none
                 &none  &kp LC(N1)  &kp LC(N2)  &kp LC(N3)  &kp LC(N4)  &kp LC(N5)  &none  &none  &none  &none  &none  &none
                 &term_right_panel  &term_tab_close  &term_tab_prev  &term_focus_up  &term_tab_next  &term_tab_new  &kp LC(LS(M))  &kp LC(LS(A))  &kp LC(LS(R))  &kp LC(LS(S))  &kp LC(LS(D))  &none
-                &term_project_search  &term_palette  &term_focus_left  &term_focus_down  &term_focus_right  &term_picker  &kp LC(LS(LBKT))  &kp LC(LS(J))  &kp LC(LS(B))  &kp LC(LS(RBKT))  &kp LC(LS(U))  &none
+                &term_project_search  &term_palette  &term_focus_left  &term_focus_down  &term_focus_right  &kp LC(LS(S))  &kp LC(LS(LBKT))  &kp LC(LS(J))  &kp LC(LS(B))  &kp LC(LS(RBKT))  &kp LC(LS(U))  &none
                 &none  &term_maximize_panel  &term_split_down  &term_split_right  &term_file_picker  &term_usage  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none  &none
                 &none  &none  &none  &none  &trans  &none  &none  &none  &none  &none  &none  &trans  &none  &none  &none  &none
             >;

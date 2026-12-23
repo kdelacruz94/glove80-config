@@ -55,6 +55,7 @@ python3 ~/Projects/glove80-config/scripts/install_viz_layout.py --rollback
 Rollback restores both originals, or removes a link if that path was originally
 absent. Rollback checks the two links and requires an existing target directory
 to contain the expected layout file. A removed preview can still be rolled back.
+Installing also refuses a layout file the visualizer could not load.
 These checks verify the link structure. They cannot distinguish two different
 checkouts that both contain the expected layout. Refresh
 the app afterward; if you selected another filename, select the restored file.
@@ -75,11 +76,11 @@ python3 ~/Projects/glove80-config/scripts/install_viz_layout.py --source ~/Proje
 
 Click **Refresh** again before removing the PR worktree. The source is a checkout
 root containing `layout/V52-Everforest-QWERTY.json`, not a branch name or a JSON
-filename. To preview a branch without a worktree, create one first; for example,
-for the already-fetched `fm/g80-lockout-escape` branch:
+filename. To preview a branch without a worktree, create one first, with the branch's
+name in place of `BRANCH`:
 
 ```fish
-git -C ~/Projects/glove80-config worktree add --detach ~/worktrees/glove80-pr-preview origin/fm/g80-lockout-escape
+git -C ~/Projects/glove80-config worktree add --detach ~/worktrees/glove80-pr-preview origin/BRANCH
 ```
 
 ## Isolated verification

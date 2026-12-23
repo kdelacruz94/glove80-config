@@ -4,14 +4,6 @@ UUID agreement, persistent-mode recovery, overlay precedence and Magic access.
 
 Per-key RGB presence needs the generated devicetree, so scripts/check_rgb_build.py
 checks it after each board build instead.
-
-The layer model follows ZMK: the highest active layer with a non-`&trans`
-binding wins, `&to N` leaves only the default layer and N, and a combo fires
-only when its `layers` list holds the highest active layer.
-
-Findings that a sibling card has not fixed yet are listed in PENDING. A pending
-finding is reported but does not fail; a pending entry that no longer fires
-does fail, so the fixing card must delete its entry and the check turns on.
 """
 import argparse
 import json
@@ -19,173 +11,17 @@ import re
 import sys
 from pathlib import Path
 
+import key_tables
+from keymap_model import (HOME_ROW, KEYMAP, LAYOUT, POSITIONS, SECTIONS, Keymap, Unmodelled,
+                          explore, normalize, render, section)
+
 ROOT = Path(__file__).resolve().parents[1]
-KEYMAP = "config/glove80.keymap"
-LAYOUT = "layout/V52-Everforest-QWERTY.json"
 CONF = "config/glove80_lh.conf"
+SHARED_CONF = "config/glove80.conf"
 README = "README.md"
-POSITIONS = 80
-MAX_HELD = 2  # momentary layers held at once while searching for a way out
-
-HOME_ROW = ("LeftPinky", "LeftRingy", "LeftMiddy", "LeftIndex",
-            "RightIndex", "RightMiddy", "RightRingy", "RightPinky")
-# Home-row-mod layers serve QWERTY and sit below every other base by design: over
-# another base the hold still presses its modifier, and the base keeps its own keys
-# (Maple's arrows) instead of the overlay's QWERTY letters. See README "Layer precedence".
-QWERTY_HELPERS = HOME_ROW
-PENDING = {}
-
-
-class Keymap:
-    def __init__(self, text):
-        self.text = text
-        self.layers = {}
-        for name, index in re.findall(r"^#define LAYER_(\w+) (\d+)$", text, re.M):
-            self.layers.setdefault(name, int(index))
-        self.names = sorted(self.layers, key=self.layers.get)
-        self.defines = {}
-        for name, value in re.findall(r"^\s*#define (\w+)[ \t]+(.+)$", text.replace("\\\n", " "), re.M):
-            self.defines.setdefault(name, value.split("//")[0].strip())
-        keymap = text.split("/* Automatically generated keymap */", 1)[-1]
-        self.bindings = {
-            name: split_bindings(body)
-            for name, body in re.findall(r"layer_(\w+) \{\s*bindings = <(.*?)>;", keymap, re.S)
-        }
-        nodes = re.findall(r"(\w+): \w+ \{([^{}]*)\}", text)
-        self.hold_mo = {
-            label for label, body in nodes
-            if "zmk,behavior-hold-tap" in body and re.search(r"bindings = <&mo>", body)
-        }
-        self.morphs = {  # a mod-morph acts as either of its two bindings
-            label: re.findall(r"<([^<>]*)>", re.search(r"bindings = (.*?);", body, re.S)[1])
-            for label, body in nodes if "zmk,behavior-mod-morph" in body
-        }
-        self.macros = {  # only macros that change layers matter to the model
-            name: steps for name, steps in (
-                (name, split_bindings(body)) for name, body in
-                re.findall(r"ZMK_MACRO\((\w+),.*?\bbindings = <(.*?)>;", text, re.S))
-            if any(re.match(r"&(to|tog) ", step) for step in steps)
-        }
-        self.combos = [
-            (set(map(self.layer, self.expand(layers.split()))) if layers else None, binding)
-            for binding, layers in combos(text)
-        ]
-
-    def expand(self, tokens):
-        """Replace object-like macros (such as named combo layer groups) by their tokens."""
-        out = []
-        for token in tokens:
-            value = self.defines.get(token)
-            out += self.expand(value.split()) if value and not token.startswith("LAYER_") else [token]
-        return out
-
-    def layer(self, token):
-        token = self.defines.get(token, token) if token.startswith("LAY_") else token
-        if token.isdigit():
-            return int(token)
-        if token.startswith("LAYER_") and token[6:] in self.layers:
-            return self.layers[token[6:]]
-        return None
-
-    def actions(self, binding):
-        """Layer actions of one binding: ("to"|"tog"|"mo", layer index)."""
-        name, *args = re.split(r"[\s(),]+", binding.strip().rstrip(")"))
-        name = name[1:]
-        first = self.layer(args[0]) if args else None
-        if name in ("to", "tog") and first is not None:
-            return [(name, first)]
-        if name == "lower":  # tap-dance: tap is &mo, double tap is &to
-            return [("mo", self.layers["Lower"]), ("to", self.layers["Lower"])]
-        if name in self.morphs and not args:
-            return [a for inner in self.morphs[name] for a in self.actions(inner)]
-        if name in self.macros and not args:
-            return [a for step in self.macros[name] for a in self.actions(step)]
-        if name in self.layers:  # home-row macros hold their own layer
-            return [("mo", self.layers[name])]
-        if (name in self.hold_mo or name in ("mo", "sl")) and first is not None:
-            return [("mo", first)]
-        return [("mo", layer) for layer in map(self.layer, args) if layer is not None]
-
-
-def split_bindings(body):
-    return [" ".join(b.split()) for b in re.split(r"(?=&)", body) if b.strip()]
-
-
-def combo_blocks(text):
-    """Each `combos` node, with #ifdef branches of never-defined macros removed."""
-    defined = set(re.findall(r"^\s*#define (\w+)", text, re.M))
-    for start in (m.start() for m in re.finditer(r"\bcombos \{", text)):
-        depth, end = 0, start
-        for end in range(start, len(text)):
-            depth += {"{": 1, "}": -1}.get(text[end], 0)
-            if depth == 0 and text[end] == "}":
-                break
-        out, stack = [], []
-        for line in text[start:end].splitlines():
-            directive = re.match(r"\s*#\s*(ifdef|ifndef|if|else|elif|endif)\b(.*)", line)
-            if not directive:
-                if all(stack):
-                    out.append(line)
-                continue
-            kind, rest = directive.groups()
-            if kind == "endif":
-                stack.pop()
-            elif kind == "else":
-                stack[-1] = not stack[-1]
-            elif kind in ("ifdef", "ifndef"):
-                stack.append((rest.split()[0] in defined) == (kind == "ifdef"))
-            elif kind == "if" and re.fullmatch(r"[\s()!&|]*(defined\(\w+\)[\s()!&|]*)+", rest):
-                expr = re.sub(r"defined\((\w+)\)", lambda m: f" {m[1] in defined} ", rest)
-                stack.append(eval(expr.replace("&&", " and ").replace("||", " or ").replace("!", " not ")))
-            else:
-                raise ValueError(f"unsupported conditional in combos: {line.strip()}")
-        yield "\n".join(out)
-
-
-def combos(text):
-    for block in combo_blocks(text):
-        for body in re.findall(r"\{([^{}]*key-positions[^{}]*)\}", block):
-            binding = re.search(r"bindings = <([^>]*)>", body)
-            layers = re.search(r"layers = <([^>]*)>", body)
-            yield binding[1], layers[1] if layers else ""
-
-
-def resolve(km, active, position):
-    for layer in sorted(active, reverse=True):
-        binding = km.bindings[km.names[layer]][position]
-        if binding != "&trans":
-            return layer, binding
-    return 0, "&none"
-
-
-def moves(km, persistent, held):
-    """Every (persistent, held) state one key press or combo away."""
-    active = persistent | held
-    presses = [resolve(km, active, p)[1] for p in range(POSITIONS)]
-    top = max(active)
-    presses += [b for layers, b in km.combos if layers is None or top in layers]
-    for binding in presses:
-        for kind, layer in km.actions(binding):
-            if kind == "to":
-                yield frozenset({0, layer}), frozenset()
-            elif kind == "tog" and layer != 0 and layer not in held:
-                yield persistent ^ {layer}, held
-            elif kind == "mo" and layer not in active and len(held) < MAX_HELD:
-                yield persistent, held | {layer}
-    if held:
-        yield persistent, frozenset()
-
-
-def explore(km):
-    start = (frozenset({0}), frozenset())
-    edges, todo = {}, [start]
-    while todo:
-        state = todo.pop()
-        if state in edges:
-            continue
-        edges[state] = set(moves(km, *state))
-        todo.extend(edges[state] - edges.keys())
-    return edges
+WEST = "config/west.yml"
+PINS_DOC = "docs/firmware.md"
+DOCS = (README, "docs/keys.md", "docs/bitwig.md")
 
 
 def check_recovery(km, edges):
@@ -204,19 +40,22 @@ def check_recovery(km, edges):
     for layer in sorted(stuck):
         yield f"recovery:{km.names[layer]}", "no key sequence returns this persistent mode to QWERTY"
     modes = {max(p) for p, h in edges if not h} - {0}
-    resets = [layers for layers, b in km.combos if ("to", 0) in km.actions(b)]
+    resets = [combo.layers for combo in km.combos if ("to", 0) in km.actions(combo.binding)]
     for layer in sorted(modes):
-        if not any(layers is None or layer in layers for layers in resets):
+        if not any(layer in layers for layers in resets):
             yield f"reset-combo:{km.names[layer]}", "no `&to 0` emergency combo covers this mode"
 
 
 def check_precedence(km, edges):
     """An overlay held from a persistent base must not be masked by that base.
 
-    Bases are the layers a `&to` selects; a toggled overlay is not a base.
+    Bases are the layers a `&to` selects; a toggled overlay is not a base. Home-row
+    helpers serve QWERTY and sit below every other base by design: over another base
+    the hold still presses its modifier, and the base keeps its own keys (Maple's
+    arrows). See README "Layer precedence".
     """
     targets = [b for layer in km.bindings.values() for b in layer]
-    targets += [b for _, b in km.combos]
+    targets += [combo.binding for combo in km.combos]
     bases = {layer for b in targets for kind, layer in km.actions(b) if kind == "to"}
     seen = set()
     for persistent, held in edges:
@@ -224,7 +63,7 @@ def check_precedence(km, edges):
         if len(persistent) != 2 or base not in bases:
             continue
         for overlay in sorted(held):
-            if km.names[overlay] in QWERTY_HELPERS:
+            if km.names[overlay] in HOME_ROW:
                 continue
             masked = [p for p in range(POSITIONS) if overlay < base
                       and km.bindings[km.names[overlay]][p] != "&trans"
@@ -269,47 +108,14 @@ def check_precedence_doc(km, readme):
         yield "precedence-doc", f"README {PRECEDENCE_HEADING!r} table {rows} != keymap order {km.names}"
 
 
-def render(node, layer_names):
-    value = node["value"]
-    if isinstance(value, int):
-        return str(value)
-    if value == "Custom":
-        return node["params"][0]["value"]
-    params = [render(p, layer_names) for p in node.get("params", [])]
-    if value == "&magic":
-        return f"&magic {layer_names.index('Magic')} 0"
-    if value == "&reset":
-        return "&sys_reset"
-    if not value.startswith("&"):
-        return f"{value}({','.join(params)})" if params else str(value)
-    return " ".join([value, *params])
-
-
-def normalize(binding, km):
-    tokens = re.findall(r"LAYER_\w+|\w+|[^\w\s]", binding)
-    return " ".join(str(km.layer(t)) if t.startswith("LAYER_") and km.layer(t) is not None else t
-                    for t in tokens)
-
-
-SECTIONS = {
-    "custom_devicetree": ("/* Custom Device-tree */\n", "\n\n/* Input Listeners */"),
-    "custom_defined_behaviors": ("/* Custom Defined Behaviors */\n/ {\n",
-                                 "\n};\n\n/* Generated input processors */"),
-}
-
-
-def section(text, before, after):
-    start = text.find(before)
-    end = text.find(after, start)
-    return text[start + len(before):end] if 0 <= start < end else None
-
-
 def check_shape(km, export):
     if export["layer_names"] != km.names:
         yield "layer-names", f"export {export['layer_names']} != keymap defines {km.names}"
     if list(km.bindings) != km.names:
         yield "layer-blocks", f"keymap layer blocks {list(km.bindings)} != defines {km.names}"
-    for name, layer in zip(export["layer_names"], export["layers"]):
+    if len(export["layers"]) != len(export["layer_names"]):
+        yield "layer-count", f"export has {len(export['layers'])} layers for {len(export['layer_names'])} names"
+    for name, layer in zip(export["layer_names"], export["layers"], strict=False):
         if len(layer) != POSITIONS:
             yield f"bindings:json:{name}", f"export layer {name} has {len(layer)} bindings"
     for name, bindings in km.bindings.items():
@@ -317,39 +123,107 @@ def check_shape(km, export):
             yield f"bindings:keymap:{name}", f"keymap layer {name} has {len(bindings)} bindings"
 
 
+def check_modelled(km):
+    """Every key and combo that names a layer must be one the layer model understands."""
+    bindings = {b for layer in km.bindings.values() for b in layer} | {c.binding for c in km.combos}
+    for binding in sorted(bindings):
+        try:
+            km.actions(binding)
+        except Unmodelled as unknown:
+            yield f"unmodelled:{unknown}", f"teach keymap_model.actions what {binding!r} does"
+
+
+# Keys that take the keyboard offline or unpair it; one slip on a typing layer is costly.
+RISKY = re.compile(r"&(bootloader|sys_reset|bt BT_(CLR|CLR_ALL|DISC))\b")
+
+
+def check_risky_keys(km):
+    for name, layer in km.bindings.items():
+        for position, binding in enumerate(layer):
+            if name != "Magic" and RISKY.match(binding):
+                yield f"risky-key:{name}:{position}", f"{binding} belongs on the Magic layer only"
+    for combo in km.combos:
+        if RISKY.match(combo.binding):
+            yield f"risky-key:{combo.name}", f"{combo.binding} must not be a combo"
+
+
+RESET_TIMEOUT = range(30, 101)  # ms: reachable by hand, but not by ordinary typing
+LETTER_PAUSE = range(50, 301)  # ms without typing before a combo on a letter key may fire
+LETTER = re.compile(r"&(kp [A-Z]|(Left|Right)(Pinky|Ringy|Middy|Index) \(.*\))$")
+
+
+def check_combos(km):
+    seen = []
+    for combo in km.combos:
+        keys = combo.positions
+        if None in keys or not all(0 <= p < POSITIONS for p in keys if p is not None) or len(set(keys)) < 2:
+            yield f"combo-keys:{combo.name}", f"needs two or more distinct positions 0-{POSITIONS - 1}, has {keys}"
+        if None in combo.layers:
+            yield f"combo-layers:{combo.name}", f"names an unknown layer: {combo.properties['layers']}"
+        if ("to", 0) in km.actions(combo.binding):
+            if combo.timeout not in RESET_TIMEOUT:
+                yield (f"reset-timeout:{combo.name}",
+                       f"{combo.timeout} ms is outside {RESET_TIMEOUT.start}-{RESET_TIMEOUT.stop - 1} ms")
+            if "require-prior-idle-ms" in combo.properties:
+                yield f"reset-idle:{combo.name}", "an emergency reset must also work right after a key press"
+        elif combo.layers & {0} and None not in keys and any(LETTER.match(km.bindings[km.names[0]][p]) for p in keys
+                                                             if p < POSITIONS):
+            if km.number(combo.properties.get("require-prior-idle-ms", "0")) not in LETTER_PAUSE:
+                yield (f"letter-pause:{combo.name}", "a combo on a letter key needs require-prior-idle-ms of "
+                       f"{LETTER_PAUSE.start}-{LETTER_PAUSE.stop - 1}, or it delays typing and fires by accident")
+        for other in seen:
+            if set(other.positions) == set(keys) and other.layers & combo.layers:
+                shared = [km.names[i] for i in sorted((other.layers & combo.layers) - {None})]
+                yield f"combo-clash:{combo.name}", f"same keys as {other.name} on {shared}"
+        seen.append(combo)
+
+
+def generated_macros(text):
+    """Bindings and timing of the editor-managed macros."""
+    body = section(text, "/* Automatically generated macro definitions */",
+                   "/* Automatically generated behavior definitions */") or ""
+    for node in re.findall(r"\w+: \w+ \{(.*?)\n        \};", body, re.S):
+        name = re.search(r'label = "(&\w+)";', node)[1]
+        bindings = re.search(r"bindings = (.*?);", node, re.S)[1]
+        yield name, {"bindings": re.findall(r"<([^<>]*)>", bindings),
+                     **{key: int(value) for key, value in re.findall(r"(wait-ms|tap-ms) = <(\d+)>;", node)}}
+
+
 def check_sync(km, export):
     names = export["layer_names"]
-    for name, layer in zip(names, export["layers"]):
-        for p, (node, binding) in enumerate(zip(layer, km.bindings.get(name, []))):
+    for name, layer in zip(names, export["layers"], strict=True):
+        for p, (node, binding) in enumerate(zip(layer, km.bindings[name], strict=True)):
             if normalize(render(node, names), km) != normalize(binding, km):
                 yield (f"sync:{name}:{p}",
                        f"{name} position {p}: export {render(node, names)!r} != keymap {binding!r}")
     for field, (before, after) in SECTIONS.items():
         if section(km.text, before, after) != export[field]:
             yield f"custom:{field}", f"export {field} differs from the keymap text after {before.strip()!r}"
-    generated = section(km.text, "/* Automatically generated combos definitions */",
-                        "/* Automatically generated keymap */") or ""
-    positions = {f"POS_{m[0]}": m[1] for m in re.findall(r"#define POS_(\w+) (\d+)", km.text)}
-    keymap_combos = {
-        name: (" ".join(positions.get(t, t) for t in keys.split()), normalize(binding, km),
-               " ".join(str(km.layer(t)) for t in layers.split()))
-        for name, keys, binding, layers in re.findall(
-            r"combo_(\w+) \{\s*key-positions = <([^>]*)>;\s*bindings = <([^>]*)>;\s*layers = <([^>]*)>",
-            generated)
-    }
-    export_combos = {
-        c["name"]: (" ".join(map(str, c["keyPositions"])), normalize(render(c["binding"], names), km),
-                    " ".join(map(str, c["layers"])))
-        for c in export["combos"]
-    }
-    if keymap_combos != export_combos:
-        yield "sync:combos", f"export combos {export_combos} != keymap {keymap_combos}"
-    macros = section(km.text, "/* Automatically generated macro definitions */",
-                     "/* Automatically generated behavior definitions */") or ""
-    keymap_macros = set(re.findall(r'label = "(&\w+)";', macros))
-    export_macros = {m["name"] for m in export["macros"]}
-    if keymap_macros != export_macros:
-        yield "sync:macros", f"export macros {sorted(export_macros)} != keymap {sorted(keymap_macros)}"
+
+    keymap_combos = {c.name: c for c in km.combos if c.generated}
+    export_combos = {c["name"]: c for c in export["combos"]}
+    if sorted(keymap_combos) != sorted(export_combos):
+        yield "sync:combos", f"export combos {sorted(export_combos)} != keymap {sorted(keymap_combos)}"
+    for name in sorted(keymap_combos.keys() & export_combos.keys()):
+        ours, theirs = keymap_combos[name], export_combos[name]
+        extra = sorted(set(ours.properties) - {"key-positions", "bindings", "layers"})
+        if extra:
+            yield f"sync:combo-props:{name}", f"the export cannot carry {extra}"
+        if ((ours.positions, ours.layers, normalize(ours.binding, km))
+                != (theirs["keyPositions"], set(theirs["layers"]), normalize(render(theirs["binding"], names), km))):
+            yield f"sync:combo:{name}", "keys, layers or binding differ between the export and the keymap"
+
+    keymap_macros = {name: {**body, "bindings": [normalize(b, km) for b in body["bindings"]]}
+                     for name, body in generated_macros(km.text)}
+    export_macros = {}
+    for macro in export["macros"]:
+        body = {"bindings": [normalize(render(b, names), km) for b in macro["bindings"]]}
+        body |= {key: macro[field] for key, field in (("wait-ms", "waitMs"), ("tap-ms", "tapMs"))
+                 if macro.get(field) is not None}
+        export_macros[macro["name"]] = body
+    for name in sorted(keymap_macros.keys() | export_macros.keys()):
+        if keymap_macros.get(name) != export_macros.get(name):
+            yield f"sync:macro:{name}", f"export {export_macros.get(name)} != keymap {keymap_macros.get(name)}"
 
 
 def check_uuid(export, conf, readme):
@@ -362,16 +236,56 @@ def check_uuid(export, conf, readme):
         yield "uuid", f"layout UUIDs disagree: {found}"
 
 
+def check_facts(km, readme, west, pins):
+    """Numbers and revisions the docs repeat."""
+    if f"| Layers | {len(km.names)} |" not in readme:
+        yield "doc-layers", f"{README} must say `| Layers | {len(km.names)} |`"
+    for project, revision in re.findall(r"- name: ([\w-]+)\n(?:\s+remote: .*\n)?\s+revision: ([0-9a-f]{40})", west):
+        if not re.search(rf"\| `{revision}` \| `{re.escape(WEST)}`, `{project}` \|", pins):
+            yield f"doc-pin:{project}", f"{PINS_DOC} does not list the {WEST} revision {revision}"
+
+
+def check_config(km, export, shared, central):
+    """Firmware switches the keymap and the visualizer need."""
+    def enabled(text, flag):
+        return re.search(rf"^CONFIG_{flag}=y$", text, re.M) is not None
+
+    pointing = {"paramName": "HID_POINTING", "value": "y"} in export["config_parameters"]
+    if any(re.match(r"&(mmv|msc|mkp)\b", b) for layer in km.bindings.values() for b in layer):
+        if not pointing:
+            yield "config:HID_POINTING", "mouse keys need HID_POINTING=y in the export"
+        if not enabled(shared, "ZMK_MOUSE"):
+            yield "config:ZMK_MOUSE", f"mouse keys need CONFIG_ZMK_MOUSE=y in {SHARED_CONF}"
+    for flag in ("RAW_HID", "HID_VIZ"):
+        if not enabled(central, flag):
+            yield f"config:{flag}", f"the visualizer needs CONFIG_{flag}=y in {CONF}"
+        if enabled(shared, flag):
+            yield f"config-shared:{flag}", f"CONFIG_{flag} is central-only; keep it out of {SHARED_CONF}"
+
+
 def findings(root):
-    km = Keymap((root / KEYMAP).read_text(encoding="utf-8"))
-    export = json.loads((root / LAYOUT).read_text(encoding="utf-8"))
-    readme = (root / README).read_text(encoding="utf-8")
+    def read(name):
+        return (root / name).read_text(encoding="utf-8")
+
+    km = Keymap(read(KEYMAP))
+    export = json.loads(read(LAYOUT))
+    readme = read(README)
     yield from check_shape(km, export)
-    yield from check_uuid(export, (root / CONF).read_text(encoding="utf-8"), readme)
+    yield from check_uuid(export, read(CONF), readme)
+    yield from check_config(km, export, read(SHARED_CONF), read(CONF))
     yield from check_precedence_doc(km, readme)
-    if any(len(b) != POSITIONS for b in km.bindings.values()) or list(km.bindings) != km.names:
-        return  # the layer model needs a well-formed keymap
+    yield from check_facts(km, readme, read(WEST), read(PINS_DOC))
+    yield from check_risky_keys(km)
+    unmodelled = list(check_modelled(km))
+    yield from unmodelled
+    shaped = (export["layer_names"] == km.names == list(km.bindings)
+              and len(export["layers"]) == len(km.names)
+              and all(len(b) == POSITIONS for b in [*km.bindings.values(), *export["layers"]]))
+    if unmodelled or not shaped:
+        return  # the checks below need a keymap the model can read
+    yield from check_combos(km)
     yield from check_sync(km, export)
+    yield from key_tables.check(km, export, {name: read(name) for name in DOCS if (root / name).is_file()})
     edges = explore(km)
     yield from check_recovery(km, edges)
     yield from check_precedence(km, edges)
@@ -384,18 +298,10 @@ def main():
     args = parser.parse_args()
     found = dict(findings(args.root))
     for key in sorted(found):
-        if key in PENDING:
-            print(f"pending ({PENDING[key]}): {key}: {found[key]}")
-    failed = sorted(set(found) - set(PENDING))
-    stale = [] if failed else sorted(set(PENDING) - set(found))  # judge stale on a clean model
-    for key in failed:
         print(f"FAIL {key}: {found[key]}", file=sys.stderr)
-    for key in stale:
-        print(f"FAIL {key}: fixed; delete its PENDING entry ({PENDING[key]}) "
-              "so the check stays on", file=sys.stderr)
-    if failed or stale:
+    if found:
         return 1
-    print(f"ok: semantic checks pass ({len(PENDING)} pending findings for sibling cards)")
+    print("ok: both files, the docs and the layer rules agree")
     return 0
 
 
