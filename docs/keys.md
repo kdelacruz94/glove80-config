@@ -1,7 +1,7 @@
 # Keys and host shortcuts
 
-Key tables marked in the source are checked against the keymap by CI, so a table cannot
-drift from the firmware. Keys are named `C<column>R<row>`, with columns counted from the
+CI compares the key and combo tables with the keymap: positions, key names and what each
+key sends. The Action and Works on columns are written by hand. Keys are named `C<column>R<row>`, with columns counted from the
 index finger outward.
 
 ## Magic layer
@@ -70,18 +70,18 @@ T3+T6 switch windows and tabs on the left but hold modifiers on the right.
 | 34+37 | Left C6R4 + Left C3R4 | Ctrl+D | Ctrl+D with one hand, after a 100 ms pause | QWERTY |
 | 34+35 | Left C6R4 + Left C5R4 | Win+A | Win+A with one hand, after a 100 ms pause | QWERTY |
 | 34+36 | Left C6R4 + Left C4R4 | Alt+S | Alt+S with one hand, after a 100 ms pause | QWERTY |
-| 52+53+54 | Left T1 + Left T2 + Left T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
-| 57+56+55 | Right T1 + Right T2 + Right T3 | to QWERTY | Back to QWERTY | All except the games and Bitwig |
+| 52+53+54 | Left T1 + Left T2 + Left T3 | to QWERTY | Back to QWERTY | All except Gaming, Maple and Bitwig |
+| 57+56+55 | Right T1 + Right T2 + Right T3 | to QWERTY | Back to QWERTY | All except Gaming, Maple and Bitwig |
 | 78+79 | Right C5R6 + Right C6R6 | to QWERTY | Back to QWERTY | Gaming, Maple, Bitwig |
 | 78+79 | Right C5R6 + Right C6R6 | Caps Lock, then to QWERTY | Back to QWERTY | Bitwig_Keys |
 
 **One-handed Shift+F, Ctrl+D, Win+A and Alt+S.** Holding F, D, A or S gives that key's own
 modifier, so the same hand cannot type the pair. Press `=` (position 34) together with the
 letter instead. They work only when the previous key was at least 100 ms earlier, so they
-stay out of the way during fast typing. After a pause, a single A, S, D or F can still take
-up to 50 ms to appear, while the keyboard waits to see whether `=` follows. To change the
-pause, edit `COMBO_AFTER_TYPING_MS`. The other way is
-the mirrored key on the right hand: hold K (Ctrl) and press D.
+stay out of the way during fast typing. After a pause, a single `=`, A, S, D or F (or N, for
+the Typing toggle) can still take up to 50 ms to appear, while the keyboard waits for the
+second key. To change the pause, edit `COMBO_AFTER_TYPING_MS`. The other way is the
+mirrored key on the right hand: hold K (Ctrl) and press D.
 
 ## Terminal layer
 
