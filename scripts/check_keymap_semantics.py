@@ -60,6 +60,12 @@ class Keymap:
             label: re.findall(r"<([^<>]*)>", re.search(r"bindings = (.*?);", body, re.S)[1])
             for label, body in nodes if "zmk,behavior-mod-morph" in body
         }
+        self.macros = {  # only macros that change layers matter to the model
+            name: steps for name, steps in (
+                (name, split_bindings(body)) for name, body in
+                re.findall(r"ZMK_MACRO\((\w+),.*?\bbindings = <(.*?)>;", text, re.S))
+            if any(re.match(r"&(to|tog) ", step) for step in steps)
+        }
         self.combos = [
             (set(map(self.layer, self.expand(layers.split()))) if layers else None, binding)
             for binding, layers in combos(text)
@@ -92,6 +98,8 @@ class Keymap:
             return [("mo", self.layers["Lower"]), ("to", self.layers["Lower"])]
         if name in self.morphs and not args:
             return [a for inner in self.morphs[name] for a in self.actions(inner)]
+        if name in self.macros and not args:
+            return [a for step in self.macros[name] for a in self.actions(step)]
         if name in self.layers:  # home-row macros hold their own layer
             return [("mo", self.layers[name])]
         if (name in self.hold_mo or name in ("mo", "sl")) and first is not None:

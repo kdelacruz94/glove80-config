@@ -75,7 +75,7 @@ Round-trip hand-edits through the Layout Editor if unsure, keeping no trailing n
 ## The JSON's encoding aliases are not key differences
 
 The editor writes `&magic` for the keymap's `&magic LAYER_Magic 0`, `&reset` for
-`&sys_reset`, and **numeric layer indices** (`&to 17`) where the keymap uses the
+`&sys_reset`, and **numeric layer indices** (`&to 15`) where the keymap uses the
 `LAYER_*` macros. The index is the position in `layer_names`. Compare the two
 files through those aliases (`check_keymap_semantics.py` does); a naive string diff
 reports ~23 false mismatches.
@@ -104,9 +104,13 @@ current when adding one, because the keymap alone cannot show the dependency:
   empty tty11/12, so the screen looks frozen); dotfiles' xkb option
   `glove80:no_vt_f11_f12` prevents it. Keep any new Ctrl+Alt+F-key chord off Linux VTs.
 - Terminal layer and base pos 10 / 21: T3 Code binds these Terminal chords
-  (`herdr-app` is retired). The contract lives in `t3/keybindings.json` in `dotfiles`;
+  directly. The contract lives in `t3/keybindings.json` in `dotfiles`;
   change a chord there first, then re-map the key. README's Terminal table lists each
   chord.
+
+- `Bitwig` / `Bitwig_Keys` layers: Bitwig Studio's own shortcuts. `Bitwig_Keys` needs
+  Caps Lock on, so its enter, leave and reset macros each tap CAPS; keep them paired.
+  See `docs/bitwig.md`.
 
 There is no local build. CI (`.github/workflows/build.yml`) is the only acceptance
 check. Before editing source pins or the workflow, read README's "Pinned firmware
