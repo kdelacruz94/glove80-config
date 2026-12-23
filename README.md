@@ -36,9 +36,29 @@ makes the layout diffable and lets the firmware carry things the Layout Editor c
    differ: never copy one to both halves.
 5. Load the release's layout JSON in the [visualizer](docs/visualizer.md).
 
-If a drive does not appear, switch that half off, hold its C6R6 and C3R3 keys, and switch
-it on. This works even with broken firmware
+If a drive does not appear, look at the red light by that half's power switch.
+
+**Not pulsing slowly:** the half is not in its bootloader. Switch it off, hold its two keys
+below, and switch it on. This works even with broken firmware
 ([MoErgo's guide](https://docs.moergo.com/glove80-user-guide/customizing-key-layout/)).
+
+<!-- key-table: QWERTY -->
+| Position | Key | Sends | Hold for |
+|---|---|---|---|
+| 64 | Left C6R6 | `&magic LAYER_Magic 0` | Left half |
+| 25 | Left C3R3 | E | Left half |
+| 79 | Right C6R6 | `&magic LAYER_Magic 0` | Right half |
+| 30 | Right C3R3 | I | Right half |
+
+**Pulsing slowly, but no drive on Windows:** the keys worked, and Windows may be keeping the
+disk offline. That happens when `(Get-StorageSetting).NewDiskPolicy` is `OfflineAll`. Bring
+only the keyboard's disk online, in PowerShell as administrator:
+
+```powershell
+$disk = Get-Disk | Where-Object Model -match 'nRF UF2'
+Set-Disk -Number $disk.Number -IsReadOnly $false
+Set-Disk -Number $disk.Number -IsOffline $false
+```
 
 To try a pull request before merging, download the `firmware` artifact from its build
 instead: `gh run download RUN_ID -n firmware -D <empty folder>`. Artifacts expire after
