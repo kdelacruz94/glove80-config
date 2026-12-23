@@ -1053,16 +1053,18 @@ combos {
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy LAYER_LeftMiddy
   #define COMBO_LAYERS_THROUGH_LEFT_INDEX COMBO_LAYERS_THROUGH_LEFT_MIDDY LAYER_LeftIndex
   #define COMBO_LAYERS_TYPING_ACCESS LAYER_QWERTY LAYER_Typing
-  #define COMBO_LAYERS_ALL \
+  // Gaming and Maple play on the upper thumbs. A reset combo there would delay
+  // every press by COMBO_FIRING_DECAY, so they reset from the bottom-right corner.
+  #define COMBO_LAYERS_GAME_RESET LAYER_Gaming LAYER_Maple
+  #define COMBO_LAYERS_BASE_RESET \
     LAYER_QWERTY LAYER_Typing LAYER_LeftPinky LAYER_LeftRingy \
     LAYER_LeftMiddy LAYER_LeftIndex LAYER_RightIndex LAYER_RightMiddy \
-    LAYER_RightRingy LAYER_RightPinky LAYER_Gaming LAYER_Maple \
+    LAYER_RightRingy LAYER_RightPinky \
     LAYER_LoL LAYER_Gaming_TBD LAYER_Excel_WordPP LAYER_Excel_Code \
     LAYER_Excel_TBD LAYER_Cursor LAYER_Number LAYER_Function \
     LAYER_Symbol LAYER_Mouse LAYER_System LAYER_Excel \
     LAYER_Factory LAYER_Lower LAYER_Mouse_slow LAYER_Mouse_fast \
     LAYER_Mouse_warp LAYER_Magic LAYER_Terminal
-  #define COMBO_LAYERS_BASE_RESET COMBO_LAYERS_ALL
 
   // T2+T3
 
@@ -1243,6 +1245,14 @@ combos {
     key-positions = <POS_RH_T1 POS_RH_T2 POS_RH_T3>;
     bindings = <&to 0>;
     layers = <COMBO_LAYERS_BASE_RESET>;
+  };
+
+  // C5R6+C6R6: Magic and the key beside it, on the game layers only
+  combo_game_layer_reset {
+    timeout-ms = <COMBO_FIRING_DECAY>;
+    key-positions = <POS_RH_C5R6 POS_RH_C6R6>;
+    bindings = <&to 0>;
+    layers = <COMBO_LAYERS_GAME_RESET>;
   };
 
 };
@@ -4475,8 +4485,8 @@ macros {
      &mt LS(TAB) TAB  &mt LS(N7) N7  &mt LS(N8) N8  &mt LS(N9) N9  &mt LS(N0) N0  &mt LS(DOT) DOT                                                                                &kp F6     &kp F7     &kp F8    &kp F9    &kp F10               &kp F11
          &mt LS(T) T         &kp N2         &kp N3         &kp N4         &kp N5           &kp N6                                                                                 &kp Y      &kp U      &kp I     &kp O      &kp P               &kp F12
          &mt LS(G) G         &kp N1          &kp Q          &kp W          &kp E            &kp R                                                                                 &kp H      &kp J      &kp K     &kp L   &kp SEMI               &kp SQT
- &mt LS(MINUS) MINUS    &mt LSHFT U          &kp A          &kp S          &kp D            &kp F  &mt LSHFT LS(GRAVE)   &mt LALT O  &mt LS(P) P   &kp ESC    &kp UP    &kp RET   &kp N      &kp M  &kp COMMA   &kp DOT   &kp FSLH  &magic LAYER_Magic 0
- &mt LS(EQUAL) EQUAL    &mt LCTRL I    &mt LS(Z) Z    &mt LS(X) X    &mt LS(C) C                             &kp SPACE  &mt LCTRL V      &kp RET  &kp LEFT  &kp DOWN  &kp RIGHT          &kp MINUS   &kp LBKT  &kp RBKT  &kp EQUAL             &kp GRAVE
+ &mt LS(MINUS) MINUS    &mt LSHFT U          &kp A          &kp S          &kp D            &kp F  &mt LSHFT LS(GRAVE)   &mt LALT O  &mt LS(P) P   &kp ESC    &kp UP    &kp RET   &kp N      &kp M  &kp COMMA   &kp DOT   &kp FSLH             &kp GRAVE
+ &mt LS(EQUAL) EQUAL    &mt LCTRL I    &mt LS(Z) Z    &mt LS(X) X    &mt LS(C) C                             &kp SPACE  &mt LCTRL V      &kp RET  &kp LEFT  &kp DOWN  &kp RIGHT          &kp MINUS   &kp LBKT  &kp RBKT  &kp EQUAL  &magic LAYER_Magic 0
             >;
         };
 

@@ -28,7 +28,10 @@ layer numbers do not shift. Restore the selector in the same change that fills t
 layer.
 
 **Emergency return to QWERTY:** press the three upper thumb keys of either hand
-together (T1+T2+T3) to run `&to 0` from any layer, 0-30.
+together (T1+T2+T3) to run `&to 0`. This works on every layer except Gaming and
+Maple, where those thumbs are game keys and a combo would delay each press by up to
+50 ms. **On Gaming and Maple, press the two bottom-right corner keys together**
+(right C5R6+C6R6, positions 78+79: Magic and the key beside it).
 
 ### Layer precedence
 
@@ -56,7 +59,7 @@ ZMK resolves a key on the **highest-numbered active layer** whose binding is not
 | 7 | `RightMiddy` | home-row-mod helper |
 | 8 | `RightRingy` | home-row-mod helper |
 | 9 | `RightPinky` | home-row-mod helper |
-| 10 | `Gaming` | base (WoW); Magic on position 63 |
+| 10 | `Gaming` | base (WoW); Magic on position 79 |
 | 11 | `Maple` | base; Lower, System, Mouse and Symbol thumbs, Magic on 79 |
 | 12 | `LoL` | placeholder base |
 | 13 | `Gaming_TBD` | placeholder base |
@@ -230,16 +233,11 @@ Hold the **right C2R6 thumb** (position 75). The **left hand** sends shared
 navigation, and the **right hand** sends T3 Code agent controls. Tapping that key is
 still a one-shot Right Shift, and releasing returns to base.
 
-One key means one concept in both apps: a herdr-app tab is a T3 Code thread, and a
-herdr pane is a T3 focus region. Each app binds the same held chord to its own version
-of the concept, so a key does the matching thing in whichever window has focus. Every
-key is one held chord, with no prefix. herdr-app swallows the right-hand T3 chords, so
-a misfire there does nothing instead of falling through to a terminal program. The
-chord contract lives in terminal-config: [`herdr-app/keys.json`](https://github.com/kdelacruz94/terminal-config/blob/main/herdr-app/keys.json)
-(table: `herdr-app/TUI-MIGRATION.md` "Direct chord map") and
-[`t3/keybindings.json`](https://github.com/kdelacruz94/terminal-config/blob/main/t3/keybindings.json).
-This layer only maps keys to it. Replaces the round-2 `AI_Claude` layer and the
-TUI-era herdr layout.
+The keys were laid out for both herdr-app and T3 Code. **herdr-app is retired**, so
+only the T3 Code half of each entry still acts, and the keys marked "herdr only"
+(22, 34, 47, 50, 51) do nothing until they are remapped. Every key is one held chord,
+with no prefix. The chord contract lives in `t3/keybindings.json` in the private
+`dotfiles` repo; change a chord there first, then re-map the key here.
 
 | Position | Key | Sends: herdr-app / T3 Code |
 |---|---|---|
@@ -270,7 +268,7 @@ The positional trigger list is the left hand plus the ten T3 Code positions
 list must **release before the 200 ms timer** to force the Shift tap. The list
 does not prevent a standalone long hold from activating Terminal. Once Terminal
 is active, its `&none` keys swallow presses instead of producing shifted letters
-(for example, N at position 58). Even a same-hand key pressed before the timer
+(for example, M at position 59). Even a same-hand key pressed before the timer
 can be swallowed if it remains held across the timer.
 
 For ordinary held Shift, use the dedicated left C6R5 key (position 46): tap for
@@ -287,18 +285,20 @@ implementation; physical keyboard confirmation is still required. Start each
 isolated test on QWERTY with no modifiers held and at least 300 ms since the
 previous thumb press (except the rapid-repeat test).
 
+Use M, not N: position 75 pressed within 50 ms of N is the combo that toggles Typing.
+
 | Gesture | Expected outcome |
 |---|---|
-| Tap position 75, release before 200 ms, then tap N within 500 ms | One-shot Shift produces `N`; the following N is lowercase. Terminal stays inactive. |
-| Fast same-hand chord: hold 75, press and release N, then release 75, all before 200 ms | Produces `N` via the Shift tap; Terminal stays inactive. This guarantee excludes the ten T3 Code positions. |
-| Long hold: hold 75 alone past 200 ms, then press N | Terminal activates; N is `&none` and produces nothing. Release 75, then N works normally. A mapped Terminal key sends its documented chord instead. |
+| Tap position 75, release before 200 ms, then tap M within 500 ms | One-shot Shift produces `M`; the following M is lowercase. Terminal stays inactive. |
+| Fast same-hand chord: hold 75, press and release M, then release 75, all before 200 ms | Produces `M` via the Shift tap; Terminal stays inactive. This guarantee excludes the ten T3 Code positions. |
+| Long hold: hold 75 alone past 200 ms, then press M | Terminal activates; M is `&none` and produces nothing. Release 75, then M works normally. A mapped Terminal key sends its documented chord instead. |
 | Rapid tap-then-hold: tap 75, press it again within 300 ms of the first **press**, and hold past 200 ms | The 300 ms `quick-tap-ms` guard forces the second gesture to the Shift tap action; Terminal stays inactive. Waiting more than 300 ms before pressing again permits the normal long hold. |
 
 #### Macro prerequisites
 
 These keys send keystrokes to the focused host application; they cannot check
 focus, detect a composer, or wait for the host to become ready. Before using them,
-apply terminal-config's `herdr-app/keys.json` and `t3/keybindings.json` on that host
+apply `t3/keybindings.json` from `dotfiles` on that host
 and focus the intended window. Release other modifiers and consume or let any sticky
 Shift expire first; extra modifiers can change the chords. Use a disposable tab and
 thread for checks, especially close/settle and stop.
@@ -311,10 +311,10 @@ firmware build does not verify host compatibility.
 
 #### Captain hardware hand test
 
-- [ ] Tap: verify one-shot `N`, then lowercase `n`, and unused Shift expiry.
-- [ ] Fast same-hand chord: verify `N` with N released before 200 ms; also
-      hold N across the timer and confirm the documented suppression.
-- [ ] Long hold: verify Terminal activates after 200 ms, N is suppressed,
+- [ ] Tap: verify one-shot `M`, then lowercase `m`, and unused Shift expiry.
+- [ ] Fast same-hand chord: verify `M` with M released before 200 ms; also
+      hold M across the timer and confirm the documented suppression.
+- [ ] Long hold: verify Terminal activates after 200 ms, M is suppressed,
       a mapped chord fires, and releasing 75 restores QWERTY typing.
 - [ ] Rapid tap-then-hold: verify no Terminal activation within the 300 ms
       quick-tap window, then normal activation after waiting beyond it.
@@ -476,11 +476,9 @@ content as real DTS and diffs properly.
 
 ## Where this repo lives
 
-The authoritative copy is WSL `~/Projects/glove80-config` plus GitHub. Any
-OneDrive/VS Code copy is Windows-only, kept fast-forwarded from that source,
-and never edited directly — see the code source-of-truth policy in
-[`Schema/operator-context.md`](https://github.com/kdelacruz94/AI-Brain/blob/main/Schema/operator-context.md)
-([AI-Brain#99](https://github.com/kdelacruz94/AI-Brain/pull/99)).
+GitHub `main` is authoritative. Work from a native clone on each desktop:
+`~/Projects/glove80-config` on CachyOS and `P:/Projects/glove80-config` on Windows.
+WSL is no longer used.
 
 ## Workflow
 
@@ -617,7 +615,7 @@ The actual firmware acceptance check remains the two CI board builds.
 
 `check_keymap_semantics.py` gates the board builds. It checks what compiling cannot:
 80 bindings per layer, keymap/export binding, combo, macro and custom-section sync,
-one UUID across the export, `glove80.conf` and this README, a keyboard-only way back
+one UUID across the export, `glove80_lh.conf` and this README, a keyboard-only way back
 to QWERTY from every persistent mode (and a `&to 0` reset combo covering it), that a
 `&to`-selected base never masks an overlay held from it (home-row helpers excepted by
 design), that Magic sits above and is reachable from every mode it selects, and that

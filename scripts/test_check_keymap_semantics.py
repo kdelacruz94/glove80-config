@@ -1,5 +1,6 @@
 """Exercise the semantic checks on mutated copies of the repo and tiny keymaps."""
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -144,6 +145,19 @@ class RepoTests(unittest.TestCase):
             # one group feeds both reset combos
             self.edit_keymap(root, "LAYER_Gaming LAYER_Maple", "LAYER_Gaming")
         self.assertFails(self.check(drop), "reset-combo:Maple")
+
+    def test_game_layers_keep_corner_magic_and_free_thumbs(self):
+        text = (REPO / semantics.KEYMAP).read_text(encoding="utf-8")
+        km = semantics.Keymap(text)
+        positions = dict(re.findall(r"#define (POS_\w+) (\d+)", text))
+        combos = [({int(positions[k]) for k in keys.split()}, set(map(km.layer, km.expand(layers.split()))))
+                  for keys, layers in re.findall(
+                      r"key-positions = <([^>]*)>;\s*bindings = <&to 0>;\s*layers = <([^>]*)>", text)]
+        self.assertEqual(len(combos), 3)
+        for name in ("Gaming", "Maple"):
+            with self.subTest(layer=name):
+                self.assertEqual([p for p, b in enumerate(km.bindings[name]) if b.startswith("&magic ")], [79])
+                self.assertEqual([keys for keys, layers in combos if km.layers[name] in layers], [{78, 79}])
 
     def test_typing_access_widened_to_a_base_fails(self):
         def widen(root):
