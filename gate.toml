@@ -4,5 +4,6 @@ tests = [
     ["python", "-B", "scripts/check_layout_json.py"],
     ["python", "-B", "scripts/check_keymap_semantics.py"],
     ["python", "-B", "scripts/check_home_row_shift.py"],
+    ["python", "-B", "scripts/check_flash_watch.py"],
     ["python", "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_*.py"],
 ]
