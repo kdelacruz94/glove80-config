@@ -60,6 +60,36 @@ Set-Disk -Number $disk.Number -IsReadOnly $false
 Set-Disk -Number $disk.Number -IsOffline $false
 ```
 
+### Let Windows copy the files
+
+`scripts/flash_watch.ps1` waits for each half and copies the right file to it. It needs
+PowerShell 7 and the folder from step 2. Run it as administrator so it can also bring an
+offline keyboard disk online.
+
+1. Once per PC, put one half in its bootloader and run `pwsh scripts/flash_watch.ps1 -List`.
+   It changes nothing and shows that half's serial number. Repeat for the other half.
+2. Save both numbers as `.flash-serials.json` in the repository folder. Git ignores that
+   file; this repository is public, so never commit a serial number.
+
+   ```json
+   {"LEFT": "<left serial>", "RIGHT": "<right serial>"}
+   ```
+
+3. Run `pwsh scripts/flash_watch.ps1 -FirmwareDir <folder>`, then put one half at a time in
+   its bootloader.
+
+It copies only when the serial number, the drive label and the file name all name the same
+half. Otherwise it says why and copies nothing:
+
+| What it finds | What it does |
+|---|---|
+| Nothing connected | Waits, 29 minutes by default |
+| A disk without a drive | Says `NODRIVE`; for a known half, tries once to bring it online |
+| Both halves, or any second bootloader disk | Refuses until one is unplugged |
+| An unknown serial number, or a label for the other half | Refuses |
+| A file name or checksum that does not fit the half | Refuses |
+| A copy that breaks off | Says `UNSURE` or `FAILED`, never `FLASHED`; reconnect that half to try again |
+
 To try a pull request before merging, download the `firmware` artifact from its build
 instead: `gh run download RUN_ID -n firmware -D <empty folder>`. Artifacts expire after
 90 days. [Firmware builds](docs/firmware.md) explains how to trace a file to its commit.
@@ -95,11 +125,19 @@ unchanged so it can still be compared with upstream. Much of it is switched off 
 python3 scripts/check_layout_json.py        # the export loads in the editor and visualizer
 python3 scripts/check_keymap_semantics.py   # both files, the docs and the layer rules agree
 python3 scripts/check_home_row_shift.py     # f/j typing traces through ZMK's own code (needs cc)
+python3 scripts/check_flash_watch.py        # the Windows flash watcher on invented disks (needs pwsh)
 python3 -m unittest discover -s scripts -p 'test_*.py'
 uvx ruff@0.14.10 check scripts
 ```
 
-Only the last one downloads anything, and CI runs them all before building. The two firmware
+`cc` is a C compiler. Windows has none by that name; Zig includes one. Install it once with:
+
+```powershell
+scoop install zig
+scoop shim add cc zig cc
+```
+
+Only the last check downloads anything, and CI runs them all before building. The two firmware
 builds in CI are the real acceptance test: there is no local build. Nothing here tests
 the physical keyboard.
 

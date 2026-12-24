@@ -80,6 +80,14 @@ The editor writes `&magic` for the keymap's `&magic LAYER_Magic 0`, `&reset` for
 files through those aliases (`check_keymap_semantics.py` does); a naive string diff
 reports ~23 false mismatches.
 
+## The Windows flash watcher
+
+`scripts/flash_watch.ps1` writes firmware to a real device, so it refuses whenever serial,
+drive label and file name do not all name one half. `scripts/check_flash_watch.py` runs it
+on invented disks and breaks it on purpose; a new rule needs a case and a control there.
+Keep Windows calls inside the block the harness replaces. Never commit a serial number:
+they live in the ignored `.flash-serials.json`.
+
 ## Chords that need a host-side binding
 
 Some keys emit a chord that does nothing until the *host* binds it. Keep this list
